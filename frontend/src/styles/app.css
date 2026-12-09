@@ -813,6 +813,3 @@ details.qa p{font-size:14px;margin-top:8px}
 .cv-lock p{margin:6px 0 12px;font-size:13px;line-height:1.5;color:rgba(246,241,231,.7)}
 .cv-lock-b{display:inline-block;padding:9px 16px;border-radius:999px;font-weight:800;font-size:13.5px;color:#0B0A12;text-decoration:none;
   background:linear-gradient(90deg,#F0ABFC,#A5B4FC,#6EE7B7)}
-/* navbar: Learning */
-.nav-links a.nl-learn{font-weight:700;background:linear-gradient(90deg,#A855F7,#EC4899,#06B6D4);-webkit-background-clip:text;background-clip:text;color:transparent}
-.nav-links a.nl-learn::after{content:"✦";margin-left:4px;font-size:10px;color:#A855F7;-webkit-text-fill-color:#A855F7;vertical-align:2px}

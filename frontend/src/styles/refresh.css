@@ -237,26 +237,7 @@
 /* ---------------------------------------------------------------
    NAV: Internship link + Startup glow
    --------------------------------------------------------------- */
-.nav-links a.nl-startup { position: relative; }
-.nav-links a.nl-startup span {
-  background: linear-gradient(90deg, #FFE29A, #FFC23D, #FF9F43, #FFE29A);
-  background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: nlStartup 3s linear infinite;
-  font-weight: 800;
-  filter: drop-shadow(0 0 6px rgba(255, 170, 60, 0.75));
-}
-.nav-links a.nl-startup::after {
-  content: ""; position: absolute; inset: 2px; border-radius: 999px; pointer-events: none;
-  box-shadow: 0 0 0 1px rgba(255, 180, 70, 0.45), 0 0 18px rgba(255, 159, 67, 0.4);
-  animation: nlStartupRing 2.6s ease-in-out infinite;
-}
-@keyframes nlStartup { to { background-position: -200% 0; } }
-@keyframes nlStartupRing { 50% { box-shadow: 0 0 0 1px rgba(255, 210, 120, 0.9), 0 0 26px rgba(255, 159, 67, 0.65); } }
-.nav.solid .nav-links a.nl-startup span { background-image: linear-gradient(90deg, #D97706, #EA580C, #C2410C, #D97706); filter: drop-shadow(0 0 5px rgba(249, 115, 22, 0.45)); }
-.nav.solid .nav-links a.nl-startup::after { box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.45), 0 0 16px rgba(249, 115, 22, 0.35); }
 .ip-more { display: flex; justify-content: center; margin-top: 28px; }
-.nav-links a.nl-intern::before { content: "✈"; margin-right: 5px; font-size: 0.85em; opacity: 0.85; }
 
 /* ---------------------------------------------------------------
    3. INTERNSHIPS PAGE
@@ -522,7 +503,7 @@
 .hero-startup .eyebrow-pill { box-shadow: 0 0 22px rgba(255, 170, 60, 0.45); border-color: rgba(255, 194, 61, 0.7); }
 
 @media (prefers-reduced-motion: reduce) {
-  .gx-sweep, .ip-plane, .ip-clouds i, .nav-links a.nl-startup span, .nav-links a.nl-startup::after, .stx-title em, .stx-hero::after { animation: none !important; }
+  .gx-sweep, .ip-plane, .ip-clouds i, .stx-title em, .stx-hero::after { animation: none !important; }
 }
 
 /* Bangla: no letter-spacing on monospace labels (breaks conjuncts) */

@@ -32,6 +32,20 @@ const GROW = [
   { to: "/assessments", ic: "🏆", hue: 150, t: ["Assessments", "অ্যাসেসমেন্ট"], d: ["Get ranked, share on LinkedIn", "র‍্যাঙ্ক পাও, লিংকডইনে শেয়ার"] },
 ];
 
+/** Navbar icon tile — each section has its own gradient, all share one shape. */
+const NAV_IC = {
+  jobs: <><rect x="3" y="7.5" width="18" height="12.5" rx="2.5" /><path d="M8.5 7.5V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5v2M3 13h18" /></>,
+  intern: <path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4z" />,
+  startup: <><path d="M12 2.5c3.6 2 5.6 5.8 5.4 10.2L15 15.5H9l-2.4-2.8C6.4 8.3 8.4 4.5 12 2.5z" /><circle cx="12" cy="9" r="1.8" /><path d="M9 15.5 7 20l3-1.6M15 15.5l2 4.5-3-1.6" /></>,
+  grow: <><path d="M11 3.5l1.7 4.6 4.6 1.7-4.6 1.7L11 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z" /><path d="M18.5 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>,
+  net: <><circle cx="9" cy="8" r="3.3" /><path d="M2.8 20c.7-3.5 3.2-5.4 6.2-5.4s5.5 1.9 6.2 5.4" /><circle cx="17.2" cy="8.8" r="2.5" /><path d="M16.6 14c2.4.2 4.1 2 4.7 4.6" /></>,
+};
+const NI = ({ n }) => (
+  <i className="nl-ic" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">{NAV_IC[n]}</svg>
+  </i>
+);
+
 export default function Nav() {
   const { pathname } = useLocation();
   const home = pathname === "/";
@@ -73,14 +87,16 @@ export default function Nav() {
             placeholder={t("Search jobs, companies…", "জব, কোম্পানি খোঁজো…")} aria-label={t("Search jobs", "জব খোঁজো")} />
           <kbd>↵</kbd>
         </form>
-        <NavLink to="/jobs" end>{t("Jobs", "চাকরি")}</NavLink>
-        <NavLink to="/internships" className="nl-intern">{t("Internship", "ইন্টার্নশিপ")}</NavLink>
-        <NavLink to="/startup" className="nl-startup"><span>{t("Startup", "স্টার্টআপ")}</span></NavLink>
-        <div className={`nl-grow ${growOpen ? "open" : ""} ${GROW.some((g) => pathname.startsWith(g.to.split("?")[0])) ? "here" : ""}`}
+        <NavLink to="/jobs" end className="nl nl-jobs"><NI n="jobs" /><span>{t("Jobs", "চাকরি")}</span></NavLink>
+        <NavLink to="/internships" className="nl nl-intern"><NI n="intern" /><span>{t("Internship", "ইন্টার্নশিপ")}</span></NavLink>
+        <NavLink to="/startup" className="nl nl-startup"><NI n="startup" /><span>{t("Startup", "স্টার্টআপ")}</span></NavLink>
+        <div className={`nl-grow nl-grow-wrap ${growOpen ? "open" : ""} ${GROW.some((g) => pathname.startsWith(g.to.split("?")[0])) ? "here" : ""}`}
           onMouseLeave={() => setGrowOpen(false)}>
-          <button type="button" aria-expanded={growOpen} aria-haspopup="true" onClick={(e) => { e.stopPropagation(); setGrowOpen(!growOpen); }}
+          <button type="button" className={`nl nl-growbtn ${GROW.some((g) => pathname.startsWith(g.to.split("?")[0])) ? "active" : ""}`}
+            aria-expanded={growOpen} aria-haspopup="true" onClick={(e) => { e.stopPropagation(); setGrowOpen(!growOpen); }}
             onMouseEnter={() => setGrowOpen(true)}>
-            <span>{t("Grow", "গ্রো")}</span><i aria-hidden="true">✦</i>
+            <NI n="grow" /><span>{t("Grow", "গ্রো")}</span>
+            <svg className="nl-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
           </button>
           <div className="nl-grow-panel" role="menu">
             <p className="nl-grow-k">{t("LEVEL UP · AI TOOLS", "লেভেল আপ · এআই টুলস")}</p>
@@ -92,7 +108,7 @@ export default function Nav() {
             ))}
           </div>
         </div>
-        <NavLink to="/network">{t("Network", "নেটওয়ার্ক")}</NavLink>
+        <NavLink to="/network" className="nl nl-net"><NI n="net" /><span>{t("Network", "নেটওয়ার্ক")}</span></NavLink>
       </div>
       <div className="nav-right" ref={menuRef}>
         <button className="lang" onClick={() => setLang(lang === "bn" ? "en" : "bn")} aria-label={lang === "bn" ? "Switch to English" : "বাংলায় দেখুন"}>

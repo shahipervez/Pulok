@@ -403,8 +403,6 @@
 }
 
 /* nav accent for the AI tools */
-.nav-links a.nl-ai{position:relative}
-.nav-links a.nl-ai::after{content:"✦";margin-left:4px;font-size:10px;color:#F59E0B;vertical-align:2px}
 .ai-prep{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 .ai-prep-b{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font:700 13px var(--sans);text-decoration:none;color:#12101C;border:1px solid #E4DED3;background:#fff;transition:.2s}
 .ai-prep-b:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
