@@ -5,6 +5,8 @@ import { useLang } from "../i18n";
 import { setTrack } from "../track";
 import GateFX from "./GateFX";
 import IntroStory, { introSeen } from "./IntroStory";
+import LogoIntro, { logoIntroSeen } from "./LogoIntro";
+import "../styles/logo-intro.css";
 import StoryCanvas from "./StoryCanvas";
 
 const CHOICES = [
@@ -41,6 +43,7 @@ export default function EntryGate({ onDone }) {
   const [hasPeeked, setHasPeeked] = useState(false);
   const [storyActive, setStoryActive] = useState(false);
   const [hover, setHover] = useState(null);
+  const [intro, setIntro] = useState(() => !logoIntroSeen());
   const [lang, setLang] = useLang();
   const L = lang === "bn" ? 1 : 0;
 
@@ -57,10 +60,11 @@ export default function EntryGate({ onDone }) {
     };
   }, []);
 
-  // Start the wallpaper video (girl) on mount; story begins when she pulls curtain
+  // Start the wallpaper video (girl) once the logo intro is over; story begins when she pulls the curtain
   useEffect(() => {
     const v = vidRef.current;
-    if (!v) return;
+    if (!v) return undefined;
+    if (intro) { v.pause(); v.currentTime = 0; return undefined; }
     v.currentTime = 0;
     lastT.current = 0;
     v.play().catch(() => {});
@@ -72,7 +76,7 @@ export default function EntryGate({ onDone }) {
       }
     }, 2200);
     return () => clearTimeout(fallback);
-  }, []);
+  }, [intro]);
 
   // The moment she pulls the curtain (~1.15s) from the right side:
   // Fire visual FX, reveal headline/cards, and start the story video on the far left!
@@ -94,6 +98,7 @@ export default function EntryGate({ onDone }) {
   };
 
   const replayStory = () => {
+    setIntro(true); // the logo intro first, then the curtain (started by the effect above)
     setHasPeeked(false);
     setStoryActive(false);
     lastT.current = 0;
@@ -102,8 +107,8 @@ export default function EntryGate({ onDone }) {
       storyRef.current.currentTime = 0;
     }
     if (vidRef.current) {
+      vidRef.current.pause();
       vidRef.current.currentTime = 0;
-      vidRef.current.play().catch(() => {});
     }
   };
 
@@ -132,7 +137,7 @@ export default function EntryGate({ onDone }) {
 
   return (
     <div
-      className={`gate ex8-dynamic-gate ${picked ? "leaving" : ""}`}
+      className={`gate ex8-dynamic-gate ${picked ? "leaving" : ""} ${intro ? "intro-on" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="ex8-headline"
@@ -145,7 +150,6 @@ export default function EntryGate({ onDone }) {
           src="/wallpaper.mp4"
           loop
           muted
-          autoPlay
           playsInline
           className="ex8-wallpaper-video"
           onTimeUpdate={handleTimeUpdate}
@@ -154,6 +158,7 @@ export default function EntryGate({ onDone }) {
         <div className="ex8-video-overlay" />
       </div>
       <GateFX ref={fxRef} videoRef={vidRef} />
+      {intro && <LogoIntro L={L} onDone={() => setIntro(false)} />}
 
       {/* EX8 Style Top Navigation Bar */}
       <header className="ex8-nav-bar">

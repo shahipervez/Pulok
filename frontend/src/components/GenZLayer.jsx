@@ -15,6 +15,7 @@ export default function GenZLayer() {
     const m = document.querySelector("main");
     if (!m) return;
     m.classList.remove("gz-enter");
+    if (m.querySelector(".gate")) return; // full-screen entry gate: no fade under it
     void m.offsetWidth; // restart the animation
     m.classList.add("gz-enter");
   }, [pathname]);

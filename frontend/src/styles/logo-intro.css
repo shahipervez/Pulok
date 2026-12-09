@@ -1,0 +1,93 @@
+/* LOGO INTRO (landing/LogoIntro.jsx) — "sonar ping": dust → sonar pulse + deer in a beam → wordmark → No.01 seal → fly */
+.lgi-intro{--gold:#FFC23D;--gold2:#FF9F1C;--cream:#FFF4D6;
+  position:fixed;inset:0;z-index:400;display:grid;place-items:center;overflow:hidden;color:var(--cream);
+  font-family:var(--sans,system-ui);transition:opacity .4s ease}
+.lgi-void{position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,#1A1206 0%,#070503 60%,#000 100%)}
+.lgi-void::after{content:"";position:absolute;inset:0;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 22%,#fff8,transparent),radial-gradient(1px 1px at 82% 14%,#fff8,transparent),
+  radial-gradient(1.4px 1.4px at 70% 78%,#FFD98A,transparent),radial-gradient(1px 1px at 28% 84%,#fff6,transparent),radial-gradient(1px 1px at 52% 8%,#fff6,transparent);
+  background-size:520px 520px;animation:lgiTwinkle 4s ease-in-out infinite alternate}
+@keyframes lgiTwinkle{to{opacity:.25}}
+
+/* gold dust drifting into the centre */
+.lgi-dust{position:absolute;left:50%;top:44%;width:0;height:0}
+.lgi-dust i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:var(--gold);box-shadow:0 0 10px 2px rgba(255,194,61,.7);
+  opacity:0;animation:lgiDust 1.5s calc(var(--d) * .5) cubic-bezier(.5,0,.2,1) forwards}
+@keyframes lgiDust{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}30%{opacity:1}90%{opacity:.9}100%{opacity:0;transform:translate(0,0) scale(1.4)}}
+
+.lgi-stage{position:relative;display:grid;justify-items:center;gap:6px;padding:0 20px;text-align:center}
+
+/* the mark: sonar rings + light beam + deer */
+.lgi-mark{position:relative;display:grid;place-items:center;width:min(42vw,230px);aspect-ratio:389/488;
+  filter:drop-shadow(0 0 26px rgba(255,170,40,.55));animation:lgiGlow 2.6s 1.6s ease-in-out infinite alternate}
+/* the glow lives on the parent: a mask on the image itself would clip the glow into a visible box */
+.lgi-deer{position:relative;z-index:2;width:100%;height:auto;user-select:none;
+  -webkit-mask:linear-gradient(0deg,#000 0%,#000 40%,transparent 60%) 0 100%/100% 250% no-repeat;mask:linear-gradient(0deg,#000 0%,#000 40%,transparent 60%) 0 100%/100% 250% no-repeat;
+  animation:lgiRise 1.1s .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lgiRise{from{-webkit-mask-position:0 0;mask-position:0 0;opacity:0;transform:translateY(18px) scale(.94)}
+  to{-webkit-mask-position:0 100%;mask-position:0 100%;opacity:1;transform:none}}
+@keyframes lgiGlow{to{filter:drop-shadow(0 0 44px rgba(255,190,60,.85))}}
+.lgi-beam{position:absolute;z-index:1;left:50%;bottom:-20%;width:120%;height:170%;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(28% 60% at 50% 100%,rgba(255,214,120,.42),rgba(255,194,61,.12) 55%,transparent 72%);
+  opacity:0;animation:lgiBeam 1.6s .45s ease-out both}
+@keyframes lgiBeam{0%{opacity:0;transform:translateX(-50%) scaleY(.2)}35%{opacity:1}100%{opacity:.25;transform:translateX(-50%) scaleY(1)}}
+.lgi-sonar{position:absolute;inset:0;display:grid;place-items:center}
+.lgi-sonar i{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,194,61,.75);box-shadow:0 0 22px rgba(255,170,40,.5),inset 0 0 18px rgba(255,170,40,.3);
+  opacity:0;animation:lgiPing 1.9s cubic-bezier(.2,.6,.3,1) infinite}
+.lgi-sonar i:nth-child(1){animation-delay:.5s}.lgi-sonar i:nth-child(2){animation-delay:1.1s}.lgi-sonar i:nth-child(3){animation-delay:1.7s}
+@keyframes lgiPing{0%{opacity:.9;transform:scale(.35)}100%{opacity:0;transform:scale(3.4)}}
+
+/* wordmark */
+.lgi-word{margin:0;padding:.28em .12em .06em;font:400 clamp(46px,9vw,92px)/1.15 'Galada','Hind Siliguri',serif;letter-spacing:0;
+  /* room above the line: the curl of ি rises over the text box and the reveal wipe would cut it off */
+  background:linear-gradient(100deg,#B8741A 0%,#FFD36B 30%,#FFF6D8 48%,#FFC23D 62%,#B8741A 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(255,160,30,.35));
+  clip-path:inset(-60% 100% -60% -20%);animation:lgiWipe .9s 1.35s cubic-bezier(.7,0,.2,1) forwards,lgiShine 2.4s 1.9s ease-in-out infinite}
+.lgi-word .lgi-w2{margin-left:.02em}
+@keyframes lgiWipe{to{clip-path:inset(-60% -20% -60% -20%)}} /* ends wider than the box so the glow isn't cut square */
+@keyframes lgiShine{0%{background-position:100% 0}100%{background-position:-60% 0}}
+
+/* claim + No.01 seal */
+.lgi-claim{display:flex;align-items:center;gap:16px;margin-top:14px;opacity:0;animation:lgiUp .6s 2.25s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes lgiUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lgi-claim p{display:grid;gap:2px;margin:0;text-align:left}
+.lgi-claim b{font-weight:800;font-size:clamp(20px,3.1vw,30px);letter-spacing:.01em;color:#fff;text-shadow:0 0 24px rgba(255,194,61,.45)}
+.lgi-claim span{font-size:clamp(14px,2vw,19px);font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.lgi-claim p.bn b{font-family:'Hind Siliguri',var(--sans,system-ui);font-weight:700}
+.lgi-claim p.bn span{font-family:'Hind Siliguri',var(--sans,system-ui);letter-spacing:.04em;text-transform:none;font-size:clamp(16px,2.3vw,22px)}
+.lgi-seal{flex:none;width:clamp(70px,11vw,96px);aspect-ratio:1;opacity:0;animation:lgiStamp .55s 2.6s cubic-bezier(.3,1.6,.5,1) forwards}
+.lgi-seal svg{width:100%;height:100%;overflow:visible;animation:lgiTurn 14s 3s linear infinite}
+.lgi-seal .o{fill:#2A1A05;stroke:var(--gold);stroke-width:3}
+.lgi-seal .i{fill:none;stroke:rgba(255,194,61,.5);stroke-width:1.5;stroke-dasharray:3 4}
+.lgi-seal .ring{fill:var(--gold);font:700 9.5px var(--sans,system-ui);letter-spacing:1.6px}
+.lgi-seal .no{fill:#FFE7A6;font:600 12px var(--sans,system-ui);text-anchor:middle}
+.lgi-seal .num{fill:var(--gold);font:900 28px var(--sans,system-ui);text-anchor:middle}
+@keyframes lgiStamp{0%{opacity:0;transform:scale(2.4) rotate(-18deg)}70%{opacity:1;transform:scale(.92) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes lgiTurn{to{transform:rotate(360deg)}}
+
+.lgi-skip{position:absolute;right:22px;bottom:22px;z-index:3;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,194,61,.45);background:rgba(0,0,0,.35);
+  color:var(--cream);font:700 13px var(--sans,system-ui);letter-spacing:.06em;cursor:pointer;backdrop-filter:blur(6px)}
+.lgi-skip:hover{background:rgba(255,194,61,.15)}
+
+/* exit: the deer flies to the header logo, everything else dissolves */
+.lgi-intro.fly .lgi-mark{animation:none}
+.lgi-intro.fly .lgi-deer{animation:none;opacity:1;-webkit-mask:none;mask:none;transition:transform .62s cubic-bezier(.65,0,.25,1);
+  transform:translate(var(--fx),var(--fy)) scale(var(--fs))}
+.lgi-intro.fly .lgi-word,.lgi-intro.fly .lgi-claim,.lgi-intro.fly .lgi-sonar,.lgi-intro.fly .lgi-beam,.lgi-intro.fly .lgi-skip{transition:opacity .35s;opacity:0}
+.lgi-intro.fly .lgi-void{transition:opacity .6s .15s;opacity:0}
+.lgi-intro.out{opacity:0;pointer-events:none}
+
+/* reduced motion: one calm fade, no flying, no pulses */
+.lgi-intro.calm *{animation:none!important}
+.lgi-intro.calm .lgi-deer,.lgi-intro.calm .lgi-claim,.lgi-intro.calm .lgi-seal{opacity:1;-webkit-mask:none;mask:none}
+.lgi-intro.calm .lgi-word{clip-path:none}
+.lgi-intro.calm .lgi-dust,.lgi-intro.calm .lgi-sonar,.lgi-intro.calm .lgi-beam{display:none}
+
+@media (max-width:560px){
+  .lgi-claim{flex-direction:column;gap:10px}
+  .lgi-claim p{text-align:center}
+}
+
+/* the header deer stays hidden while its twin is flying in */
+.gate.intro-on .ex8-bn-deer{opacity:0}
+.gate .ex8-bn-deer{transition:opacity .25s}
