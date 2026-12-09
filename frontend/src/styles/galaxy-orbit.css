@@ -1,0 +1,62 @@
+/* GALAXY ORBIT — every job category is its own galaxy circling the Remote galaxy (components/GalaxyOrbit.jsx) */
+.go-wrap {
+  position: relative; z-index: 2; width: min(1240px, 100%); margin: 18px auto 6px;
+  height: clamp(560px, 52vw, 700px); overflow: hidden; isolation: isolate;
+}
+.go-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---- one category galaxy: the galaxy itself is drawn on the canvas; this button is its hit area + label ---- */
+.go-gal {
+  --c: #A78BFA; --r: 44px;
+  position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2);
+  padding: 0; border: 0; background: none; color: #fff; cursor: pointer; border-radius: 50%; will-change: transform;
+  animation: goBorn 1s calc(.3s + var(--k) * .09s) ease both;
+}
+@keyframes goBorn { from { opacity: 0; } }
+.go-hit { position: absolute; inset: 0; border-radius: 50%; }
+.go-tag {
+  position: absolute; left: 50%; top: calc(100% - 6px); transform: translateX(calc(-50% + var(--tx, 0px)));
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 11px 6px; border-radius: 12px;
+  background: rgba(8, 10, 30, .5); border: 1px solid rgba(255,255,255,.07); backdrop-filter: blur(6px);
+  white-space: nowrap; pointer-events: none;
+  transition: transform .4s cubic-bezier(.16,1,.3,1), background .3s, border-color .3s;
+}
+.go-tag b { display: inline-flex; align-items: center; gap: 6px; font: 700 clamp(12.5px, 1.02vw, 14.5px)/1.1 var(--sans); letter-spacing: -0.005em; }
+.go-tag b.bn { font-family: 'Hind Siliguri', var(--sans); }
+.go-tag b i { font-style: normal; font-size: .95em; }
+.go-tag small { font: 500 11.5px/1 var(--sans); color: rgba(226, 232, 255, .6); }
+.go-gal.on .go-tag {
+  transform: translateX(calc(-50% + var(--tx, 0px))) translateY(4px) scale(1.14);
+  background: color-mix(in srgb, var(--c) 26%, rgba(8,10,30,.82)); border-color: color-mix(in srgb, var(--c) 65%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.go-gal.on .go-tag small { color: #fff; }
+.go-gal:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; }
+
+/* ---- the Remote galaxy in the middle ---- */
+.go-hub {
+  position: absolute; left: 50%; top: calc(50% + clamp(62px, 6.4vw, 84px)); transform: translateX(-50%); z-index: 15;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 16px; border: 0; border-radius: 16px;
+  background: none; color: #fff; cursor: pointer; transition: transform .45s cubic-bezier(.16,1,.3,1);
+}
+.go-hub b { display: inline-flex; align-items: center; gap: 10px; font: 800 clamp(22px, 2.4vw, 32px)/1 var(--sans); letter-spacing: -0.02em;
+  text-shadow: 0 0 24px rgba(168, 85, 247, .65), 0 2px 10px rgba(0,0,0,.6); }
+.go-hub b.bn { font-family: 'Hind Siliguri', var(--sans); }
+.go-hub b i { font-style: normal; font-size: .8em; }
+.go-hub small { font: 600 13px/1 var(--sans); color: #C4B5FD; letter-spacing: .01em; }
+.go-hub.on { transform: translateX(-50%) scale(1.1); }
+.go-hub.on small { color: #fff; }
+.go-hub:focus-visible { outline: 2px solid #A78BFA; outline-offset: 4px; }
+
+/* ---- phones: taller orbit, names only ---- */
+@media (max-width: 640px) {
+  .go-wrap { height: 620px; margin-top: 8px; }
+  .go-tag { padding: 3px 7px 4px; }
+  .go-tag b { font-size: 10.5px; gap: 4px; }
+  .go-tag b i { display: none; } /* 11 galaxies on a phone: names only, so neighbours never touch */
+  .go-tag { padding: 3px 6px 4px; }
+  .go-tag small { display: none; }
+  .go-hub { top: calc(50% + 34px); }
+  .go-hub b { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .go-gal { animation: none; } }

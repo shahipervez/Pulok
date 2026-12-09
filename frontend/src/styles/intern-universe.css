@@ -1,0 +1,224 @@
+/* INTERNSHIP UNIVERSE — Internships page hero (components/InternUniverse.jsx) */
+.iu{
+  position:relative;overflow:hidden;isolation:isolate;color:#fff;
+  height:clamp(790px,60vw,930px);
+  --nav:76px; /* the site header sits on top of this section */
+  background:radial-gradient(120% 90% at 30% 20%,#1B1250 0%,#0C0A2E 45%,#05061A 100%);
+}
+.iu-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+
+/* ---- title ---- */
+.iu-head{position:absolute;z-index:20;top:calc(var(--nav) + 26px);left:0;right:min(440px,30%);text-align:center;pointer-events:none}
+.iu-title{
+  display:inline-flex;align-items:flex-start;gap:6px;margin:0;
+  font:400 clamp(52px,6.4vw,92px)/1 "Cormorant Garamond","Playfair Display","Times New Roman",Georgia,serif;letter-spacing:-.01em;
+  background:linear-gradient(180deg,#FFFFFF 0%,#E9E3FF 55%,#B9A7FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(167,139,250,.55)) drop-shadow(0 0 2px rgba(255,255,255,.6));
+}
+.iu-title.bn{font-family:"Galada","Hind Siliguri",serif}
+.iu-title i{font-style:normal;font-size:.32em;margin-top:.2em;color:#fff;-webkit-text-fill-color:#fff;filter:drop-shadow(0 0 8px #fff)}
+.iu-motto{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0 0;font:600 13px/1 var(--sans,system-ui);letter-spacing:.42em;color:#E9E3FF}
+.iu-motto span{width:84px;height:1px;background:linear-gradient(90deg,transparent,rgba(233,227,255,.7))}
+.iu-motto span:last-child{transform:scaleX(-1)}
+
+/* ---- search ---- */
+.iu-search{position:absolute;z-index:20;top:calc(var(--nav) + 22px);right:38px;display:flex;align-items:center;gap:10px;width:min(300px,24vw);padding:11px 16px;border-radius:999px;
+  background:rgba(12,10,40,.6);border:1px solid rgba(167,139,250,.35);backdrop-filter:blur(8px);box-shadow:0 0 22px rgba(124,58,237,.25)}
+.iu-search span{font-size:18px;color:#C4B5FD}
+.iu-search input{flex:1;min-width:0;border:0;background:none;outline:none;color:#fff;font:500 14.5px var(--sans,system-ui)}
+.iu-search input::placeholder{color:rgba(226,232,255,.6)}
+
+/* ---- planets ---- */
+.iu-stage{position:absolute;inset:0;z-index:5}
+.iu-planet{
+  --u:84px;--s:1;
+  position:absolute;left:0;top:0;width:calc(var(--u) * var(--s));height:calc(var(--u) * var(--s));
+  padding:0;border:0;background:none;cursor:pointer;color:#fff;will-change:transform;border-radius:50%;
+}
+.iu-body{position:absolute;inset:0;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.iu-sphere{
+  position:absolute;inset:0;border-radius:50%;z-index:2;
+  box-shadow:0 0 calc(var(--u) * .45) color-mix(in srgb,var(--b) 55%,transparent),inset -14px -16px 30px rgba(0,0,0,.6);
+}
+.iu-sphere::after{ /* light from the upper left, night side lower right */
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.45) 0,rgba(255,255,255,.08) 24%,transparent 42%),
+             radial-gradient(circle at 70% 74%,transparent 38%,rgba(3,4,20,.72) 78%);
+}
+/* gas giant: soft bands */
+.k-gas .iu-sphere{background:repeating-linear-gradient(168deg,var(--a) 0 7%,var(--b) 7% 13%,color-mix(in srgb,var(--a) 60%,var(--c)) 13% 18%,var(--b) 18% 24%,var(--c) 24% 27%)}
+/* earth-like: oceans with green land */
+.k-earth .iu-sphere{background:
+  radial-gradient(ellipse 30% 22% at 34% 40%,#3F9B5B 60%,transparent 62%),
+  radial-gradient(ellipse 24% 30% at 66% 62%,#2F7D49 60%,transparent 62%),
+  radial-gradient(ellipse 18% 12% at 58% 26%,#4CA56A 60%,transparent 62%),
+  radial-gradient(circle at 40% 40%,var(--a),var(--b) 45%,var(--c) 100%)}
+/* rocky: rust with craters */
+.k-rock .iu-sphere{background:
+  radial-gradient(circle at 62% 38%,rgba(70,25,8,.55) 0 7%,transparent 8%),
+  radial-gradient(circle at 36% 62%,rgba(70,25,8,.5) 0 9%,transparent 10%),
+  radial-gradient(circle at 70% 70%,rgba(70,25,8,.45) 0 5%,transparent 6%),
+  radial-gradient(circle at 40% 38%,var(--a),var(--b) 50%,var(--c) 100%)}
+/* ice: streaks */
+.k-ice .iu-sphere{background:repeating-linear-gradient(160deg,rgba(255,255,255,.18) 0 3%,transparent 3% 11%),radial-gradient(circle at 40% 38%,var(--a),var(--b) 52%,var(--c) 100%)}
+/* ocean: swirling bands */
+.k-ocean .iu-sphere{background:repeating-radial-gradient(ellipse at 30% 60%,rgba(255,255,255,.12) 0 6%,transparent 6% 13%),radial-gradient(circle at 40% 40%,var(--a),var(--b) 50%,var(--c) 100%)}
+/* rings: the back half sits behind the planet, the front half crosses in front */
+.iu-ring{position:absolute;left:50%;top:50%;width:230%;height:62%;border-radius:50%;transform:translate(-50%,-50%) rotate(-16deg);
+  border:calc(var(--u) * .06) solid color-mix(in srgb,var(--ring) 80%,transparent);
+  box-shadow:0 0 18px color-mix(in srgb,var(--ring) 60%,transparent),inset 0 0 10px color-mix(in srgb,var(--ring) 50%,transparent);
+  outline:calc(var(--u) * .02) solid color-mix(in srgb,var(--ring) 35%,transparent);outline-offset:calc(var(--u) * .05)}
+.iu-ring.back{z-index:1;clip-path:polygon(0 0,100% 0,100% 50%,0 50%)}
+.iu-ring.front{z-index:3;clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}
+/* label above each planet */
+.iu-tag{position:absolute;left:50%;bottom:calc(100% + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:14px;white-space:nowrap;
+  background:rgba(14,12,44,.62);border:1px solid rgba(167,139,250,.32);backdrop-filter:blur(8px);box-shadow:0 8px 24px -12px rgba(0,0,0,.8);
+  transition:transform .35s cubic-bezier(.16,1,.3,1),border-color .3s,background .3s;text-align:left}
+.iu-tag i{font-style:normal;font-size:20px}
+.iu-tag b{display:block;font:700 15px/1.15 var(--sans,system-ui)}
+.iu-tag b.bn{font-family:"Hind Siliguri",var(--sans,system-ui)}
+.iu-tag small{display:block;margin-top:2px;font:500 12.5px/1 var(--sans,system-ui);color:rgba(226,232,255,.7)}
+.iu-stem{position:absolute;left:50%;bottom:100%;width:1px;height:22px;background:linear-gradient(rgba(196,181,253,.8),rgba(196,181,253,0))}
+.iu-planet.centre .iu-tag{border-color:rgba(147,197,253,.75);box-shadow:0 0 22px rgba(96,165,250,.35);padding:11px 18px}
+.iu-planet.centre .iu-tag b{font-size:19px}
+.iu-planet.hot .iu-body{transform:scale(1.12)}
+.iu-planet.hot .iu-tag,.iu-planet.sel .iu-tag{transform:translateX(-50%) translateY(-4px) scale(1.06);border-color:#C4B5FD;background:rgba(76,29,149,.6)}
+.iu-planet:focus-visible{outline:2px solid #C4B5FD;outline-offset:6px}
+
+/* ---- Rafi's story card ---- */
+.iu-story{position:absolute;z-index:20;right:32px;top:calc(var(--nav) + 90px);width:min(400px,28vw);padding:16px;border-radius:22px;
+  background:rgba(14,12,44,.55);border:1px solid rgba(167,139,250,.45);backdrop-filter:blur(10px);box-shadow:0 0 40px -10px rgba(124,58,237,.6)}
+.iu-story .is-story{margin:0}
+.iu-story .is-k{color:#E9E3FF;letter-spacing:.2em}
+
+/* ---- bottom call to action ---- */
+.iu-explore{position:absolute;z-index:20;bottom:28px;left:calc((100% - min(440px,30%)) / 2);transform:translateX(-50%);display:inline-flex;align-items:center;gap:14px;
+  padding:15px 34px;border-radius:999px;border:1px solid rgba(167,139,250,.55);background:rgba(14,12,44,.55);color:#E9E3FF;cursor:pointer;
+  font:600 13px/1 var(--sans,system-ui);letter-spacing:.32em;box-shadow:0 0 26px rgba(124,58,237,.35);transition:background .25s,box-shadow .25s}
+.iu-explore i{font-style:normal;color:#FCD34D;font-size:20px;letter-spacing:0;filter:drop-shadow(0 0 6px #FCD34D)}
+.iu-explore:hover{background:rgba(76,29,149,.55);box-shadow:0 0 36px rgba(167,139,250,.55)}
+
+/* ---- asteroids in the corners ---- */
+.iu-rock{position:absolute;z-index:1;bottom:-30px;width:min(300px,24vw);aspect-ratio:1.6;pointer-events:none;
+  background:radial-gradient(ellipse at 40% 30%,#2A2550 0%,#14112E 45%,#06061A 80%);
+  clip-path:polygon(0 40%,12% 22%,26% 30%,38% 12%,55% 20%,68% 8%,84% 24%,100% 30%,100% 100%,0 100%);
+  filter:drop-shadow(0 -2px 6px rgba(167,139,250,.35))}
+.iu-rock.l{left:-30px}
+.iu-rock.r{right:-40px;transform:scaleX(-1);width:min(260px,20vw)}
+
+/* ---- phones and small tablets: title, search, planets, then the story ---- */
+@media (max-width:760px){
+  .iu{height:1240px;--nav:64px}
+  .iu-head{right:0;top:calc(var(--nav) + 18px)}
+  .iu-title{font-size:56px}
+  .iu-motto{letter-spacing:.3em;font-size:11px}.iu-motto span{width:40px}
+  .iu-search{top:calc(var(--nav) + 140px);left:16px;right:16px;width:auto}
+  .iu-tag{padding:6px 10px;gap:6px}.iu-tag i{font-size:15px}.iu-tag b{font-size:12.5px}.iu-tag small{font-size:11px}
+  .iu-planet.centre .iu-tag b{font-size:14px}
+  .iu-story{left:16px;right:16px;width:auto;top:auto;bottom:96px}
+  .iu-explore{left:50%;bottom:24px;padding:13px 20px;letter-spacing:.18em;font-size:11px;white-space:nowrap}
+  .iu-rock{display:none}
+}
+@media (prefers-reduced-motion:reduce){.iu-body,.iu-tag{transition:none}}
+
+/* Rafi's story inside the glass card: heading on its own line, yellow "Pick your planet" pill */
+.iu-story .is-k{position:static;display:flex;align-items:center;gap:10px;margin:2px 4px 14px;font:700 13px/1 var(--sans,system-ui);letter-spacing:.24em;text-transform:uppercase;color:#E9E3FF}
+.iu-story .is-k::before{content:"📖";font-size:20px;letter-spacing:0}
+.iu-story .is-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.iu-story .is-go{padding:11px 20px;border:0;border-radius:999px;background:#FCC93B;color:#14121D;font:800 14px/1 var(--sans,system-ui);cursor:pointer;box-shadow:0 8px 20px -8px rgba(252,201,59,.8);transition:transform .2s}
+.iu-story .is-go:hover{transform:translateY(-1px)}
+
+
+/* ---- the sun in the middle, with the Sonarhorin deer ---- */
+.iu-sun{--u:84px;position:absolute;left:0;top:0;width:calc(var(--u) * 1.7);height:calc(var(--u) * 1.7);z-index:10;pointer-events:none;will-change:transform}
+.iu-sun > *{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.iu-sun-rays{width:260%;height:260%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,214,120,.18) 0 4deg,transparent 4deg 13deg);
+  -webkit-mask:radial-gradient(circle,#000 28%,transparent 68%);mask:radial-gradient(circle,#000 28%,transparent 68%);
+  animation:iuSunSpin 60s linear infinite}
+.iu-sun-corona{width:200%;height:200%;background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,170,60,.45) 26%,rgba(255,110,30,.16) 46%,transparent 68%);
+  animation:iuSunPulse 4s ease-in-out infinite}
+.iu-sun-disc{width:100%;height:100%;
+  background:radial-gradient(circle at 40% 38%,#FFFDF0 0%,#FFF1B8 22%,#FFC94A 52%,#FF8A1E 80%,#E2580B 100%);
+  box-shadow:0 0 40px 10px rgba(255,170,50,.65),0 0 110px 30px rgba(255,120,30,.35),inset -10px -14px 30px rgba(200,70,0,.45)}
+.iu-sun-disc::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:.35;mix-blend-mode:multiply;
+  background:radial-gradient(circle at 30% 60%,rgba(220,90,0,.6) 0 6%,transparent 7%),radial-gradient(circle at 66% 34%,rgba(220,90,0,.5) 0 5%,transparent 6%),
+             repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.0) 0 5%,rgba(230,120,20,.25) 5% 6%)}
+.iu-sun-logo{width:52%;height:auto;border-radius:0;z-index:2;filter:drop-shadow(0 0 6px rgba(255,255,255,.8)) drop-shadow(0 2px 6px rgba(140,50,0,.55));
+  transform:translate(-50%,-54%)}
+@keyframes iuSunSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes iuSunPulse{50%{transform:translate(-50%,-50%) scale(1.08);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.iu-sun-rays,.iu-sun-corona{animation:none}}
+
+/* =====================================================================
+   Realistic planets: a surface that turns on its (tilted) axis under fixed sunlight
+   ===================================================================== */
+.iu-sphere{overflow:hidden;isolation:isolate;
+  background:radial-gradient(circle at 42% 40%,var(--b),var(--c) 92%)!important;
+  box-shadow:0 0 calc(var(--u) * .5) color-mix(in srgb,var(--b) 50%,transparent),
+             inset 0 0 calc(var(--u) * .06) color-mix(in srgb,var(--a) 70%,transparent)}
+/* the turning surface: two tiles side by side, sliding left forever */
+.iu-surface{position:absolute;left:0;top:-25%;width:200%;height:150%;background-repeat:repeat-x;background-size:50% 100%;
+  transform:rotate(var(--tilt,-14deg)) translateX(0);animation:iuSpin var(--spin,28s) linear infinite;z-index:0}
+@keyframes iuSpin{to{transform:rotate(var(--tilt,-14deg)) translateX(-50%)}}
+/* sunlight from the sun's side + limb darkening + thin coloured atmosphere */
+.iu-sphere::after{z-index:2;background:
+  radial-gradient(circle at 30% 28%,rgba(255,255,255,.5) 0,rgba(255,255,255,.12) 18%,transparent 36%),
+  radial-gradient(circle at 50% 50%,transparent 52%,rgba(2,3,18,.35) 70%,rgba(2,3,18,.9) 100%),
+  linear-gradient(115deg,transparent 45%,rgba(2,3,18,.55) 80%)!important}
+.iu-sphere::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:3;
+  box-shadow:inset 3px 3px 6px color-mix(in srgb,var(--a) 75%,transparent)}
+
+/* gas giant: bands + a big storm + small white ovals */
+.k-gas{--spin:20s;--tilt:-10deg}
+.k-gas .iu-surface{background-image:
+  radial-gradient(ellipse 9% 6% at 30% 63%,#B4532A 0 60%,#E08A55 61% 85%,transparent 90%),
+  radial-gradient(ellipse 4% 2.4% at 72% 40%,rgba(255,248,230,.9) 60%,transparent 70%),
+  radial-gradient(ellipse 3% 2% at 12% 30%,rgba(255,248,230,.8) 60%,transparent 70%),
+  linear-gradient(180deg,#5C2E14 0 18%,#C98D52 18% 24%,#F3D9A8 24% 33%,#B8743E 33% 38%,#F0D2A0 38% 46%,#9A5A2C 46% 50%,
+                  #EFCB92 50% 58%,#C1824A 58% 66%,#F6DFB4 66% 72%,#8E5228 72% 78%,#D9A56C 78% 84%,#5C2E14 84%)}
+/* earth-like: ocean, drifting continents and clouds */
+.k-earth{--spin:32s;--tilt:-23deg}
+.k-earth .iu-surface{background-image:
+  radial-gradient(ellipse 12% 6% at 20% 40%,rgba(255,255,255,.75) 50%,transparent 70%),
+  radial-gradient(ellipse 14% 5% at 70% 64%,rgba(255,255,255,.65) 50%,transparent 70%),
+  radial-gradient(ellipse 16% 14% at 26% 52%,#3E8E4E 55%,#6FAE5C 62%,transparent 66%),
+  radial-gradient(ellipse 10% 20% at 34% 66%,#4C9A52 55%,transparent 62%),
+  radial-gradient(ellipse 18% 11% at 68% 42%,#2F7A45 55%,#C2A76A 62%,transparent 66%),
+  radial-gradient(ellipse 8% 9% at 84% 58%,#3E8E4E 55%,transparent 62%),
+  linear-gradient(180deg,#E8F4FF 0 12%,#1F6FA8 12% 88%,#E8F4FF 88%)}
+/* rocky: rust plains, dark maria and craters */
+.k-rock{--spin:42s;--tilt:-25deg}
+.k-rock .iu-surface{background-image:
+  radial-gradient(circle at 20% 45%,#4A1C08 0 4%,#8A3E17 4.5% 6%,transparent 6.5%),
+  radial-gradient(circle at 62% 60%,#4A1C08 0 5.5%,#8A3E17 6% 7.5%,transparent 8%),
+  radial-gradient(circle at 80% 36%,#4A1C08 0 3%,transparent 3.5%),
+  radial-gradient(circle at 40% 72%,#4A1C08 0 2.5%,transparent 3%),
+  radial-gradient(ellipse 22% 9% at 46% 46%,rgba(90,35,12,.6) 50%,transparent 70%),
+  linear-gradient(180deg,#F2D5B6 0 12%,#C46A2F 12% 40%,#B2582A 40% 62%,#C9763B 62% 88%,#F2D5B6 88%)}
+/* ice: pale blue with long cracks */
+.k-ice{--spin:36s;--tilt:-28deg}
+.k-ice .iu-surface{background-image:
+  repeating-linear-gradient(100deg,transparent 0 6%,rgba(255,255,255,.35) 6% 6.6%,transparent 6.6% 14%),
+  radial-gradient(ellipse 20% 10% at 30% 40%,rgba(219,234,254,.6) 50%,transparent 70%),
+  linear-gradient(180deg,#E0F2FE 0 14%,#6E93E0 14% 40%,#4A6FD0 40% 60%,#7FA0E6 60% 86%,#E0F2FE 86%)}
+/* ocean world: swirling teal bands and storms */
+.k-ocean{--spin:24s;--tilt:-18deg}
+.k-ocean .iu-surface{background-image:
+  radial-gradient(circle at 30% 55%,rgba(255,255,255,.35) 0 2%,transparent 2.5% 4%,rgba(255,255,255,.25) 4.5% 5.5%,transparent 6%),
+  radial-gradient(ellipse 14% 6% at 72% 38%,rgba(204,251,241,.55) 50%,transparent 70%),
+  linear-gradient(180deg,#0B3A5C 0 16%,#178AA8 16% 30%,#5FD4D0 30% 38%,#1A9BB8 38% 58%,#56CFC9 58% 64%,#137A9E 64% 84%,#0B3A5C 84%)}
+@media (prefers-reduced-motion:reduce){.iu-surface{animation:none}}
+
+/* =====================================================================
+   The sun: warmer and calmer (no glare) so the deer reads clearly
+   ===================================================================== */
+.iu-sun-rays{background:repeating-conic-gradient(from 0deg,rgba(255,200,110,.09) 0 4deg,transparent 4deg 13deg)!important}
+.iu-sun-corona{background:radial-gradient(circle,rgba(255,200,120,.42) 0%,rgba(255,150,50,.26) 30%,rgba(255,100,30,.1) 50%,transparent 68%)!important}
+.iu-sun-disc{background:radial-gradient(circle at 42% 38%,#FFE2A0 0%,#FFB648 30%,#F7861E 62%,#D2560C 88%,#A8400A 100%)!important;
+  box-shadow:0 0 34px 6px rgba(255,150,40,.5),0 0 90px 22px rgba(255,110,30,.22),inset -10px -14px 30px rgba(150,45,0,.5)!important}
+/* a darker sunspot plate right behind the deer, so the gold mark stands out */
+.iu-sun-disc::before{content:"";position:absolute;inset:14%;border-radius:50%;
+  background:radial-gradient(circle,rgba(110,32,0,.62) 0%,rgba(130,42,0,.42) 48%,transparent 72%)}
+.iu-sun-logo{width:58%!important;
+  filter:drop-shadow(0 0 1px #3A1200) drop-shadow(0 0 1px #3A1200) drop-shadow(0 1px 3px rgba(40,10,0,.8)) drop-shadow(0 0 10px rgba(255,220,140,.55)) saturate(1.15) brightness(1.08)!important}

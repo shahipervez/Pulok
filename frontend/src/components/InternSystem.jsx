@@ -1,0 +1,188 @@
+import InternStory from "./InternStory";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Planet } from "./InternPlanets";
+
+/**
+ * Internships hero — left: a simple list of the 5 kinds,
+ * right: a side-view line-up of 5 planets (sun at the edge, real relative sizes).
+ * Tap a planet → it flies forward spinning fast, then its live openings appear.
+ */
+const SYS = [
+  { id: "unpaid", planet: ["Venus", "শুক্র"], size: 58, label: "up", one: ["The morning star — your first light.", "শুকতারা — তোমার প্রথম আলো।"] },
+  { id: "paid", planet: ["Earth", "পৃথিবী"], size: 64, label: "down", one: ["Home — where you earn a living.", "ঘর — যেখানে রোজগার হয়।"] },
+  { id: "corporate", planet: ["Saturn", "শনি"], size: 82, label: "up", one: ["The ringed giant — big & structured.", "বলয়ওয়ালা দানব — বড় ও গোছানো।"] },
+  { id: "remote", planet: ["Uranus", "ইউরেনাস"], size: 70, label: "down", one: ["Spins its own way — work from anywhere.", "নিজের মতো ঘোরে — যেকোনো জায়গা থেকে কাজ।"] },
+  { id: "versity", planet: ["Neptune", "নেপচুন"], size: 70, label: "up", one: ["The last planet — your final semester.", "শেষ গ্রহ — শেষ সেমিস্টার।"] },
+];
+const BY = Object.fromEntries(SYS.map((p) => [p.id, p]));
+
+
+function Focus({ L, id, cat, cats, from, list, count, daysLeft, n2, onBack, onSwitch, onSeeAll, onOpenJob }) {
+  const ref = useRef(null);
+  const p = BY[id];
+  // switch planets without going back: arrows, keyboard ← →, or the strip on top
+  const go = (d) => {
+    const i = SYS.findIndex((s) => s.id === id);
+    const next = SYS[(i + d + SYS.length) % SYS.length].id;
+    const r = ref.current?.getBoundingClientRect();
+    onSwitch(next, r ? { left: r.left + d * 220, top: r.top, width: r.width * 0.4, height: r.height * 0.4 } : null);
+  };
+  useEffect(() => {
+    const k = (e) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  });
+  // fly in from where the planet was in the line-up
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el || !from) return;
+    const to = el.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const s = from.width / to.width;
+    el.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, filter: "blur(0px)" },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 60}px) scale(${(s + 1) / 2})`, filter: "blur(1.4px)", offset: 0.55 },
+      { transform: "none", filter: "blur(0px)" },
+    ], { duration: 1000, easing: "cubic-bezier(.65,0,.25,1)" });
+  }, [id, from]);
+
+  return (
+    <div className="isx-focus" style={{ "--c": cat.c }}>
+      <div className="isx-mini">
+        <button type="button" className="isx-back" onClick={onBack} title={L ? "সব গ্রহ দেখো" : "View all planets"}>
+          ← {L ? "সব গ্রহ" : "All planets"}
+        </button>
+        <div className="isx-switch" role="tablist" aria-label={L ? "গ্রহ বদলাও" : "Switch planet"}>
+          {SYS.map((s) => {
+            const isCur = s.id === id;
+            const c = cats[s.id];
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={isCur}
+                className={`isx-mini-p ${isCur ? "on" : ""}`}
+                style={{ "--c": c?.c }}
+                title={`${c?.name?.[L] || s.id}`}
+                onClick={(e) => {
+                  if (isCur) {
+                    onBack();
+                  } else {
+                    onSwitch(s.id, e.currentTarget.querySelector(".pl")?.getBoundingClientRect());
+                  }
+                }}
+              >
+                <Planet id={s.id} size={s.id === "corporate" ? 34 : 26} />
+                <small className={L ? "bn" : ""}>{c?.icon} {c?.name?.[L]}</small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="isx-focus-main">
+        <div className="isx-stage">
+          <button type="button" className="isx-arrow" onClick={() => go(-1)} aria-label={L ? "আগের গ্রহ" : "Previous planet"}>‹</button>
+          <div
+            className="isx-big isx-big-clickable"
+            ref={ref}
+            key={id}
+            onClick={onBack}
+            title={L ? "সব গ্রহ দেখতে ক্লিক করো" : "Click to view all planets"}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === "Enter" && onBack()}
+          >
+            <Planet id={id} size={190} spin={false} />
+            <span className="isx-warp" />
+            <span className="isx-planet-hint">{L ? "সব গ্রহ দেখতে ট্যাপ করো ✕" : "Tap to close ✕"}</span>
+          </div>
+          <button type="button" className="isx-arrow" onClick={() => go(1)} aria-label={L ? "পরের গ্রহ" : "Next planet"}>›</button>
+        </div>
+        <div className="isx-focus-txt">
+          <small>{p.planet[L]}</small>
+          <h2 className={L ? "bn" : ""}>{cat.icon} {cat.name[L]}</h2>
+          <p className={L ? "bn" : ""}>{p.one[L]}</p>
+        </div>
+      </div>
+      <div className="isx-open" key={`o${id}`}>
+        <div className="isx-open-head"><b>{L ? "এখন খোলা" : "Open now"}</b><span>{n2(count, L)}</span></div>
+        {list.map((j, k) => {
+          const dl = daysLeft(j.deadline);
+          return (
+            <button key={j.id} type="button" className="isx-job" style={{ "--k": k }} onClick={() => onOpenJob(j)}>
+              <span className="isx-logo" style={{ background: j.company?.color || cat.c }}>{(j.company?.name || "?").charAt(0)}</span>
+              <span className="isx-job-t"><b>{j.title}</b><small>{j.company?.name}</small></span>
+              <span className="isx-job-m">
+                <em>{j.salary_min ? `৳${Math.round(j.salary_min / 1000)}k` : "—"}</em>
+                {dl != null && <small className={dl <= 5 ? "hot" : ""}>{n2(dl, L)}{L ? " দিন" : "d"}</small>}
+              </span>
+            </button>
+          );
+        })}
+        {!list.length && <p className="isx-none">{L ? "এখন নেই — প্রতি সপ্তাহে নতুন আসে।" : "None right now — new ones land weekly."}</p>}
+        {count > list.length && <button type="button" className="isx-all" onClick={onSeeAll}>{L ? `সব ${n2(count, L)}টি দেখো ↓` : `See all ${count} ↓`}</button>}
+      </div>
+    </div>
+  );
+}
+
+export default function InternSystem({ cats, sel, counts, onSelect, L, top, onSeeAll, onOpenJob, daysLeft, n2 }) {
+  const [from, setFrom] = useState(null);
+  const byCat = Object.fromEntries(cats.map((c) => [c.id, c]));
+
+  const pick = (id, rect) => {
+    if (!byCat[id]) return;
+    if (id === sel) {
+      setFrom(null);
+      onSelect("");
+      return;
+    }
+    setFrom(rect || document.querySelector(`.isx-row [data-p="${id}"] .pl`)?.getBoundingClientRect() || null);
+    onSelect(id);
+  };
+
+  useEffect(() => {
+    if (!sel) return;
+    const esc = (e) => e.key === "Escape" && onSelect("");
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [sel, onSelect]);
+
+  return (
+    <div className={`isx ${sel ? "has-sel" : ""}`}>
+      <div className="isx-space">
+        {!sel || !byCat[sel] ? (
+          <>
+            <div className="isx-row">
+              {SYS.map((s) => {
+                const c = byCat[s.id]; if (!c) return null;
+                return (
+                  <button key={s.id} type="button" data-p={s.id} className={`isx-p ${s.label}`} style={{ "--c": c.c }}
+                    onClick={(e) => pick(s.id, e.currentTarget.querySelector(".pl")?.getBoundingClientRect())}>
+                    <span className="isx-tag">
+                      <span className="isx-lab">
+                        <b className={L ? "bn" : ""}>{c.name[L]}</b>
+                        <small>({n2(counts[s.id] || 0, L)} {L ? "টি খোলা" : "open"})</small>
+                      </span>
+                      <span className="isx-line" />
+                    </span>
+                    <span className="isx-orb">
+                      <Planet id={s.id} size={s.size} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="isx-hint">{L ? "একটা গ্রহে চাপ দাও" : "Tap a planet"}</p>
+          </>
+        ) : (
+          <Focus L={L} id={sel} cat={byCat[sel]} cats={byCat} from={from} list={top(sel)} count={counts[sel] || 0} daysLeft={daysLeft} n2={n2}
+            onBack={() => { setFrom(null); onSelect(""); }} onSwitch={(id, r) => pick(id, r)} onSeeAll={onSeeAll} onOpenJob={onOpenJob} />
+        )}
+      </div>
+
+      <InternStory L={L} onPlanets={() => document.querySelector(".isx-space")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+    </div>
+  );
+}

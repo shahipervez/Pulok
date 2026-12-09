@@ -1,0 +1,88 @@
+/* GEN-Z LAYER — site-wide: Grow menu, scroll line, cursor light, grain, page blur-in, selection, scrollbar,
+   holographic job cards and the aurora jobs header. Loaded last (main.jsx). Decoration only. */
+@property --gz-ang{syntax:"<angle>";initial-value:0deg;inherits:false}
+
+/* ---------- selection & scrollbar */
+::selection{background:#A855F7;color:#fff}
+html{scrollbar-color:#A855F7 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{border-radius:10px;border:3px solid transparent;background:linear-gradient(180deg,#EC4899,#A855F7,#06B6D4) border-box;-webkit-background-clip:padding-box;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- decorations */
+.gz{position:fixed;inset:0;pointer-events:none;z-index:9990}
+.gz-bar{position:fixed;left:0;right:0;top:0;height:3px;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,#EC4899,#A855F7,#06B6D4,#34D399);box-shadow:0 0 12px rgba(168,85,247,.8);z-index:9991}
+.gz-glow{position:fixed;left:0;top:0;width:520px;height:520px;border-radius:50%;opacity:0;transition:opacity .6s;
+  background:radial-gradient(circle,rgba(168,85,247,.16),rgba(236,72,153,.08) 40%,transparent 70%);mix-blend-mode:plus-lighter;filter:blur(10px)}
+.gz-glow.on{opacity:1}
+.gz-grain{position:fixed;inset:-50%;opacity:.045;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:gzGrain 1.2s steps(6) infinite}
+@keyframes gzGrain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+main.gz-enter{animation:gzEnter .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes gzEnter{from{opacity:0}to{opacity:1}} /* opacity only: a transform/filter on <main> would break fixed-position modals inside it */
+
+/* ---------- navbar: Grow ✦ */
+.nl-grow{position:relative;display:flex}
+.nl-grow>button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:0;border-radius:999px;cursor:pointer;color:inherit;
+  font:700 13px var(--sans,system-ui);background:transparent;position:relative;isolation:isolate}
+.nl-grow>button span{background:linear-gradient(90deg,#A855F7,#EC4899,#06B6D4,#A855F7);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gzShine 5s linear infinite}
+.nav:not(.solid) .nl-grow>button span{background-image:linear-gradient(90deg,#E9D5FF,#F9A8D4,#A5F3FC,#E9D5FF)}
+.nl-grow>button i{font-style:normal;font-size:11px;color:#A855F7;transition:transform .4s}
+.nl-grow.open>button i,.nl-grow>button:hover i{transform:rotate(180deg) scale(1.2)}
+.nl-grow>button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1.5px;
+  background:conic-gradient(from var(--gz-ang),#EC4899,#A855F7,#06B6D4,#34D399,#EC4899);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gzSpin 4s linear infinite;opacity:.85}
+.nl-grow.here>button{background:rgba(168,85,247,.12)}
+@keyframes gzSpin{to{--gz-ang:360deg}}
+@keyframes gzShine{to{background-position:-200% 0}}
+.nl-grow-panel{position:absolute;top:calc(100% + 12px);left:50%;width:min(560px,92vw);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:14px;
+  border-radius:22px;color:#F4F1FF;background:rgba(13,10,24,.92);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid rgba(168,85,247,.35);box-shadow:0 30px 80px -20px rgba(76,29,149,.7),0 0 0 1px rgba(255,255,255,.04) inset;
+  opacity:0;visibility:hidden;transform:translate(-50%,-6px) scale(.98);transform-origin:top center;transition:opacity .2s,transform .25s cubic-bezier(.16,1,.3,1),visibility .2s;z-index:60}
+.nl-grow-panel::before{content:"";position:absolute;left:0;right:0;top:-14px;height:14px} /* hover bridge */
+.nl-grow.open .nl-grow-panel{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1)}
+.nl-grow-k{grid-column:1/-1;margin:0 0 4px 6px;font:700 10.5px ui-monospace,monospace;letter-spacing:.2em;color:#C4B5FD}
+.nav-links .nl-grow-panel a.nl-grow-item{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;
+  padding:12px;border-radius:16px;opacity:1;font-size:inherit;color:#F4F1FF;background:transparent;transition:background .2s,transform .2s}
+.nav-links .nl-grow-panel a.nl-grow-item:hover,.nav-links .nl-grow-panel a.nl-grow-item.active{background:hsl(var(--h) 80% 60% / .14);transform:translateX(2px)}
+.nl-grow-ic{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;font-size:19px;
+  background:hsl(var(--h) 80% 60% / .18);border:1px solid hsl(var(--h) 80% 70% / .45);box-shadow:0 0 18px hsl(var(--h) 90% 60% / .35)}
+.nl-grow-item b{font-size:14px;font-weight:700}
+.nl-grow-item small{font-size:12px;color:rgba(244,241,255,.6);line-height:1.35}
+
+/* ---------- jobs: aurora header + gradient title */
+.jobs-page{position:relative;isolation:isolate}
+.jobs-page::before{content:"";position:absolute;inset:0 0 auto 0;height:560px;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 60% at 12% 20%,rgba(168,85,247,.20),transparent 70%),radial-gradient(35% 55% at 88% 10%,rgba(236,72,153,.16),transparent 70%),
+             radial-gradient(40% 50% at 55% 60%,rgba(6,182,212,.13),transparent 70%);
+  -webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);animation:gzAurora 14s ease-in-out infinite alternate}
+@keyframes gzAurora{to{filter:hue-rotate(35deg);transform:translateY(-10px)}}
+.jobs-page .jobs-title{background:linear-gradient(95deg,#12101C 30%,#7C3AED 60%,#DB2777 80%,#0891B2);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+
+/* ---------- job cards: holographic edge on hover */
+.jc2::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:conic-gradient(from var(--gz-ang),var(--cc),#EC4899,#A855F7,#06B6D4,var(--cc));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.jc2:hover::after{opacity:1;animation:gzSpin 3s linear infinite}
+
+/* ---------- buttons everywhere get a little shine on hover */
+.btn-lime,.jc2-btn{position:relative;overflow:hidden}
+.btn-lime::after,.jc2-btn::after{content:"";position:absolute;inset:0;transform:translateX(-120%) skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);pointer-events:none}
+.btn-lime:hover::after,.jc2-btn:hover::after{transition:transform .7s;transform:translateX(120%) skewX(-20deg)}
+
+@media (max-width:760px){.gz-glow{display:none}.nl-grow-panel{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){
+  .gz-grain,main.gz-enter,.nl-grow>button span,.nl-grow>button::before,.jobs-page::before,.jc2:hover::after{animation:none!important}
+  .gz-glow{display:none}
+}
+
+/* ---------- home: top-jobs section gets the same aurora */
+section.fc{position:relative;isolation:isolate}
+section.fc::before{content:"";position:absolute;inset:-40px 0 auto 0;height:520px;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 60% at 85% 15%,rgba(168,85,247,.16),transparent 70%),radial-gradient(35% 50% at 10% 40%,rgba(6,182,212,.12),transparent 70%);
+  -webkit-mask:linear-gradient(#000 50%,transparent);mask:linear-gradient(#000 50%,transparent)}
+section.fc .fc-head h2 em{background:linear-gradient(90deg,#7C3AED,#DB2777,#0891B2);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (prefers-reduced-motion:reduce){section.fc::before{animation:none}}
