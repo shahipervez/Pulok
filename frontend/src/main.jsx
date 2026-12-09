@@ -18,6 +18,7 @@ import "./styles/login.css";
 import "./styles/featured.css";
 import "./styles/refresh.css";
 import "./styles/genz.css";
+import "./styles/brand.css";
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>

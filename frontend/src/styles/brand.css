@@ -1,0 +1,42 @@
+/* SONARHORIN LOGO — one look everywhere (components/Logo.jsx, the entry gate header).
+   The gold deer sits in a dark badge with a turning gold ring and a warm glow, so it reads on light and dark backgrounds alike. */
+@property --br-ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+.brand-mark{position:relative;flex:none;display:grid;place-items:center;width:1.62em;height:1.62em;border-radius:.48em;isolation:isolate;
+  background:radial-gradient(120% 90% at 50% 18%,#3A2608 0%,#1A1105 55%,#0A0703 100%);
+  box-shadow:0 .1em .5em -.08em rgba(180,100,10,.55),0 0 0 1px rgba(255,214,120,.18) inset,0 .06em .14em rgba(255,236,190,.35) inset;
+  transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .35s}
+/* turning gold ring */
+.brand-mark::before{content:"";position:absolute;inset:-.07em;z-index:-1;border-radius:.55em;padding:.07em;
+  background:conic-gradient(from var(--br-ang),#FFE7A3,#F59E0B,#7A4A0C,#FFC23D,#FFF4D6,#B45309,#FFE7A3);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:brSpin 6s linear infinite}
+/* a light sweep across the badge every few seconds */
+.brand-mark::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,244,214,.55) 50%,transparent 65%) -160% 0/250% 100% no-repeat;
+  mix-blend-mode:screen;animation:brSweep 4.5s 1s ease-in-out infinite}
+.brand-mark img,.brand .brand-mark .brand-golden-deer-logo{position:relative;width:78%;height:78%;object-fit:contain;
+  filter:drop-shadow(0 0 .14em rgba(255,190,60,.9)) drop-shadow(0 0 .02em #FFE7A3);transform:translateY(-.02em);transition:transform .35s}
+@keyframes brSpin{to{--br-ang:360deg}}
+@keyframes brSweep{0%,55%{background-position:-160% 0}85%,100%{background-position:160% 0}}
+
+.logo:hover .brand-mark{transform:translateY(-1px) rotate(-6deg) scale(1.06);
+  box-shadow:0 .18em .8em -.05em rgba(245,158,11,.7),0 0 0 1px rgba(255,214,120,.3) inset,0 .06em .14em rgba(255,236,190,.4) inset}
+.logo:hover .brand .brand-golden-deer-logo{transform:translateY(-.02em) scale(1.05)}
+
+/* wordmark: gold gradient with a slow shine — deep amber on light pages, bright gold on dark */
+.brand{gap:.38em}
+.brand .word{font-family:'Hind Siliguri',var(--sans);font-weight:800;font-size:.9em;letter-spacing:-.01em;padding-top:.06em;
+  background:linear-gradient(100deg,#7A3E06 0%,#B45309 25%,#F59E0B 45%,#B45309 60%,#7A3E06 100%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:brShine 7s linear infinite}
+.brand.light .word,.nav:not(.solid) .brand .word,.exam-top .brand .word,.cta2 .brand .word{
+  background-image:linear-gradient(100deg,#FFE7A3 0%,#FFC23D 30%,#FFF4D6 45%,#F59E0B 65%,#FFE7A3 100%);filter:drop-shadow(0 1px 8px rgba(255,194,61,.35))}
+.brand .word.word-bn{font-weight:400}
+@keyframes brShine{to{background-position:-220% 0}}
+
+/* entry gate header: same badge, a bit bigger */
+.ex8-bn-deer.brand-mark{grid-row:1/span 2;width:48px!important;height:48px!important;font-size:30px;filter:none!important;border-radius:14px}
+.ex8-bn-deer.brand-mark::before{border-radius:16px}
+@media (min-width:900px){.ex8-bn-deer.brand-mark{width:62px!important;height:62px!important;border-radius:18px}.ex8-bn-deer.brand-mark::before{border-radius:20px}}
+
+@media (prefers-reduced-motion:reduce){.brand-mark::before,.brand-mark::after,.brand .word{animation:none}}

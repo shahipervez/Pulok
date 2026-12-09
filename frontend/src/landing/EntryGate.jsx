@@ -5,8 +5,6 @@ import { useLang } from "../i18n";
 import { setTrack } from "../track";
 import GateFX from "./GateFX";
 import IntroStory, { introSeen } from "./IntroStory";
-import LogoIntro, { logoIntroSeen } from "./LogoIntro";
-import "../styles/logo-intro.css";
 import StoryCanvas from "./StoryCanvas";
 
 const CHOICES = [
@@ -43,7 +41,7 @@ export default function EntryGate({ onDone }) {
   const [hasPeeked, setHasPeeked] = useState(false);
   const [storyActive, setStoryActive] = useState(false);
   const [hover, setHover] = useState(null);
-  const [intro, setIntro] = useState(() => !logoIntroSeen());
+  const [playKey, setPlayKey] = useState(0);
   const [lang, setLang] = useLang();
   const L = lang === "bn" ? 1 : 0;
 
@@ -60,11 +58,10 @@ export default function EntryGate({ onDone }) {
     };
   }, []);
 
-  // Start the wallpaper video (girl) once the logo intro is over; story begins when she pulls the curtain
+  // Start the wallpaper video (girl); story begins when she pulls the curtain
   useEffect(() => {
     const v = vidRef.current;
     if (!v) return undefined;
-    if (intro) { v.pause(); v.currentTime = 0; return undefined; }
     v.currentTime = 0;
     lastT.current = 0;
     v.play().catch(() => {});
@@ -76,7 +73,7 @@ export default function EntryGate({ onDone }) {
       }
     }, 2200);
     return () => clearTimeout(fallback);
-  }, [intro]);
+  }, [playKey]);
 
   // The moment she pulls the curtain (~1.15s) from the right side:
   // Fire visual FX, reveal headline/cards, and start the story video on the far left!
@@ -98,7 +95,7 @@ export default function EntryGate({ onDone }) {
   };
 
   const replayStory = () => {
-    setIntro(true); // the logo intro first, then the curtain (started by the effect above)
+    setPlayKey((k) => k + 1); // restart the curtain (the effect above)
     setHasPeeked(false);
     setStoryActive(false);
     lastT.current = 0;
@@ -137,7 +134,7 @@ export default function EntryGate({ onDone }) {
 
   return (
     <div
-      className={`gate ex8-dynamic-gate ${picked ? "leaving" : ""} ${intro ? "intro-on" : ""}`}
+      className={`gate ex8-dynamic-gate ${picked ? "leaving" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="ex8-headline"
@@ -158,13 +155,12 @@ export default function EntryGate({ onDone }) {
         <div className="ex8-video-overlay" />
       </div>
       <GateFX ref={fxRef} videoRef={vidRef} />
-      {intro && <LogoIntro L={L} onDone={() => setIntro(false)} />}
 
       {/* EX8 Style Top Navigation Bar */}
       <header className="ex8-nav-bar">
         <div className="ex8-brand-col">
           <div className="ex8-brand-logo">
-            <img src="/logo-gold.png" alt="" className="ex8-bn-deer" aria-hidden="true" />
+            <span className="brand-mark ex8-bn-deer" aria-hidden="true"><img src="/logo-gold.png" alt="" draggable="false" /></span>
             <span className="ex8-logo-bn" lang="bn"><span className="ex8-logo-symbol">সোনার</span><span className="ex8-logo-suffix">হরিণ</span></span>
           </div>
         </div>
