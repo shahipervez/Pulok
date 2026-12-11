@@ -74,6 +74,20 @@ def _worker_loop():
         time.sleep(INTERVAL_MINUTES * 60)
 
 
+def _autopilot_loop():
+    """Every 15 minutes: after 7 am Dhaka time, each active autopilot gets today's drop (once a day)."""
+    time.sleep(30)
+    while True:
+        try:
+            from apps.autopilot.services import morning_run
+            n = morning_run()
+            if n:
+                log.info("Autopilot morning drop: %d new matches.", n)
+        except Exception as e:
+            log.error("Autopilot morning drop failed: %s", e)
+        time.sleep(15 * 60)
+
+
 def _company_upkeep():
     """Find official websites for companies without one (Wikidata) and download real logos from their sites."""
     try:
@@ -183,6 +197,7 @@ def start_scheduler():
 
     _SCHEDULER_THREAD = threading.Thread(target=_worker_loop, daemon=True, name="JobScraperScheduler")
     _SCHEDULER_THREAD.start()
+    threading.Thread(target=_autopilot_loop, daemon=True, name="AutopilotMorning").start()
     log.info("Started background Bangladesh Job Scraper (cycle: every %d minutes).", INTERVAL_MINUTES)
 
 

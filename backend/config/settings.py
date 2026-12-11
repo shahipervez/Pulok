@@ -13,13 +13,24 @@ def env_bool(name, default=False):
     return os.getenv(name, str(default)).lower() in ("1", "true", "yes", "on")
 
 
-DEBUG = env_bool("DJANGO_DEBUG", True)
+# On a cloud host (Vercel, Fly, Render, Heroku-style) DEBUG is off unless DJANGO_DEBUG says otherwise:
+# a forgotten variable must never publish tracebacks and settings to the world.
+IN_CLOUD = any(os.getenv(k) for k in ("VERCEL", "FLY_APP_NAME", "RENDER", "DYNO", "K_SERVICE"))
+DEBUG = env_bool("DJANGO_DEBUG", not IN_CLOUD)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-change-me-in-production")
 if not DEBUG and (SECRET_KEY.startswith("dev-only") or len(SECRET_KEY) < 40):
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("Set a long random DJANGO_SECRET_KEY before running with DJANGO_DEBUG=False.")
-ALLOWED_HOSTS = ["*"]
+# Any host in development; in production only the hosts we serve (ALLOWED_HOSTS, comma separated),
+# else our own site + the platforms' domains — never "*", which lets forged Host headers into absolute links.
+if DEBUG:
+    ALLOWED_HOSTS = ["*"]
+else:
+    from urllib.parse import urlparse as _up
+    _site = _up(os.getenv("SITE_URL", "")).hostname
+    ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()] or [
+        h for h in (_site, ".vercel.app", ".fly.dev", ".onrender.com", "localhost", "127.0.0.1") if h]
 
 INSTALLED_APPS = [
     "unfold",  # modern admin theme — must come before django.contrib.admin
@@ -52,6 +63,7 @@ INSTALLED_APPS = [
     "apps.console",
     "apps.learning",
     "apps.monitor",
+    "apps.autopilot",
 ]
 
 MIDDLEWARE = [
@@ -87,8 +99,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# SQLite for development. Set DATABASE_URL-style vars below for PostgreSQL in production.
-if os.getenv("POSTGRES_DB"):
+# SQLite for development. Production: DATABASE_URL (Neon / Vercel Postgres) or the POSTGRES_* variables.
+_DB_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
+if _DB_URL:
+    from urllib.parse import parse_qs, unquote, urlparse
+    _u = urlparse(_DB_URL)
+    _q = {k: v[0] for k, v in parse_qs(_u.query).items()}
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _u.path.lstrip("/"), "USER": unquote(_u.username or ""), "PASSWORD": unquote(_u.password or ""),
+            "HOST": _u.hostname, "PORT": str(_u.port or 5432),
+            "OPTIONS": {"sslmode": _q.get("sslmode", "require")},
+            "CONN_MAX_AGE": 0 if os.getenv("VERCEL") else 60,  # serverless: no connection held between invocations
+        }
+    }
+elif os.getenv("POSTGRES_DB"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -129,8 +155,10 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+if os.getenv("VERCEL"):  # the serverless file system is read-only except /tmp (files there don't survive a cold start)
+    MEDIA_ROOT = Path("/tmp/media")
 # CVs, resumes and pitch decks live here — never served publicly, only through owner-checked API views.
-PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", BASE_DIR / "private"))
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", "/tmp/private" if os.getenv("VERCEL") else BASE_DIR / "private"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {

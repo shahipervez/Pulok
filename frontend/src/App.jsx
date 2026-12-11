@@ -25,6 +25,10 @@ const QuickTest = lazy(() => import("./pages/QuickTest"));
 const Interview = lazy(() => import("./pages/Interview"));
 const Jobs = lazy(() => import("./pages/Jobs"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
+const Autopilot = lazy(() => import("./pages/Autopilot"));
+const JobOfDay = lazy(() => import("./pages/JobOfDay"));
+const ColdEmailTool = lazy(() => import("./pages/ColdEmailTool"));
+const PilotPage = lazy(() => import("./pages/PilotPage"));
 const Applications = lazy(() => import("./pages/Jobs").then((m) => ({ default: m.Applications })));
 const Internships = lazy(() => import("./pages/Internships"));
 const Programs = lazy(() => import("./pages/Programs"));
@@ -136,6 +140,10 @@ export default function App() {
             <Route path="/learn/new" element={P(<LearnRoadmap />)} />
             <Route path="/learn/my/:id" element={P(<LearnRoadmap />)} />
             <Route path="/learn/:slug" element={<LearnRoadmap />} />
+            <Route path="/autopilot" element={P(<Autopilot />)} />
+            <Route path="/jotd" element={<JobOfDay />} />
+            <Route path="/tools/cold-email" element={<ColdEmailTool />} />
+            <Route path="/p/:slug" element={<PilotPage />} />
             <Route path="/efficiency" element={<Efficiency />} />
             <Route path="/efficiency/:id" element={P(<EfficiencyRun />)} />
             <Route path="/employer" element={<RequireAuth role="employer"><EmployerPanel /></RequireAuth>} />

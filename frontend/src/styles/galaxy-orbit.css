@@ -60,3 +60,48 @@
   .go-hub b { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .go-gal { animation: none; } }
+
+/* ---- the black hole = the door to Autopilot ---- */
+.go-core {
+  position: absolute; left: 50%; top: 50%; z-index: 18; transform: translate(-50%, -50%);
+  width: clamp(120px, 13vw, 170px); height: clamp(120px, 13vw, 170px); padding: 0; border: 0; border-radius: 50%;
+  background: none; color: #fff; cursor: pointer;
+}
+.go-core-hit { position: absolute; inset: 0; border-radius: 50%; }
+.go-core::before { /* a slow ring of light that says "click me" */
+  content: ""; position: absolute; inset: -14%; border-radius: 50%; pointer-events: none;
+  border: 1.5px solid rgba(255, 200, 112, .55); box-shadow: 0 0 22px rgba(255, 170, 60, .35), inset 0 0 22px rgba(255, 170, 60, .2);
+  animation: goCorePulse 2.6s ease-out infinite; opacity: 0;
+}
+@keyframes goCorePulse { 0% { transform: scale(.75); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+.go-core-tag {
+  position: absolute; left: 50%; top: calc(100% + 18px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: max-content; max-width: min(86vw, 460px);
+  pointer-events: none; text-align: center; transition: transform .45s cubic-bezier(.16,1,.3,1);
+}
+.go-core-tag em { font: 800 10.5px/1 var(--sans); letter-spacing: .22em; font-style: normal; color: #FFC870; opacity: .9; }
+.go-core-tag b {
+  font: 900 clamp(26px, 2.8vw, 38px)/1 var(--sans); letter-spacing: -.02em;
+  background: linear-gradient(100deg, #FFF4D6, #FFC23D 40%, #FF8A3D 70%, #FFF4D6); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 160, 50, .55)); animation: brShine 6s linear infinite;
+}
+.go-core-tag b.bn { font-family: 'Hind Siliguri', var(--sans); font-weight: 700; }
+.go-core-tag small { font: 600 12.5px/1.35 var(--sans); color: rgba(255, 236, 200, .78); text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+.go-core-tag small.bn { font-family: 'Hind Siliguri', var(--sans); }
+.go-core.on .go-core-tag { transform: translateX(-50%) translateY(4px) scale(1.06); }
+.go-core.on::before { animation-duration: 1.4s; }
+.go-core:focus-visible { outline: 2px solid #FFC870; outline-offset: 10px; }
+
+/* falling in: the sky goes dark from the centre outwards, labels fade */
+.go-warp { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; z-index: 40;
+  background: radial-gradient(circle, #000 55%, rgba(0,0,0,0) 72%); transform: scale(0); pointer-events: none; }
+.go-wrap.warping .go-warp { animation: goWarp .95s cubic-bezier(.7,0,.84,0) forwards; }
+@keyframes goWarp { to { transform: scale(90); } }
+.go-wrap.warping .go-gal, .go-wrap.warping .go-core-tag { transition: opacity .35s; opacity: 0 !important; }
+@media (max-width: 640px) {
+  .go-core { width: 104px; height: 104px; }
+  .go-core-tag { top: calc(100% + 10px); }
+  .go-core-tag small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .go-core::before { animation: none; opacity: .6; } }

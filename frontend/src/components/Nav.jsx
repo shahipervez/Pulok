@@ -25,6 +25,9 @@ const Icon = ({ n }) => (
 );
 
 const GROW = [
+  { to: "/autopilot", ic: "🕳️", hue: 35, t: ["Autopilot", "অটোপাইলট"], d: ["Fitting roles every morning + the email to HR", "প্রতিদিন মিলে যাওয়া জব + এইচআর-কে ইমেইল"] },
+  { to: "/jotd", ic: "⭐", hue: 50, t: ["Job of the day", "আজকের জব"], d: ["One great fresher role, every day", "প্রতিদিন একটা দারুণ ফ্রেশার জব"] },
+  { to: "/tools/cold-email", ic: "✉️", hue: 210, t: ["Cold email writer", "কোল্ড ইমেইল"], d: ["A short email to the person hiring", "নিয়োগকর্তাকে ছোট ইমেইল"] },
   { to: "/studio", ic: "📄", hue: 45, t: ["CV Studio", "সিভি স্টুডিও"], d: ["Score, strengthen & tailor your CV", "সিভি স্কোর, শক্ত আর টেইলর করো"] },
   { to: "/interview/live", ic: "🎙", hue: 300, t: ["Live interview", "লাইভ ইন্টারভিউ"], d: ["Mitu interviews you out loud", "মিতু মুখে ইন্টারভিউ নেবে"] },
   { to: "/coach", ic: "🧭", hue: 260, t: ["Interview Coach", "ইন্টারভিউ কোচ"], d: ["Questions & answers for one job", "এক জবের প্রশ্ন-উত্তর"] },

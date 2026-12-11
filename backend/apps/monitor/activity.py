@@ -19,7 +19,7 @@ _local = threading.local()
 
 SKIP_MODELS = {  # noise, private content, or the monitor itself
     "monitor.ActivityEvent", "monitor.RequestLog", "monitor.PageView", "monitor.ErrorLog", "monitor.CodeFile", "monitor.CodeChange",
-    "network.Message", "career.CoachMessage", "assessments.IntegrityEvent", "assessments.WebcamSnapshot",
+    "network.Message", "career.CoachMessage", "autopilot.Pitch", "autopilot.PageOpen", "assessments.IntegrityEvent", "assessments.WebcamSnapshot",
     "interviews.InterviewTurn", "career.PracticeAttempt", "sessions.Session", "admin.LogEntry", "contenttypes.ContentType",
     "token_blacklist.OutstandingToken", "token_blacklist.BlacklistedToken", "learning.RoadmapProgress", "network.PostLike",
 }

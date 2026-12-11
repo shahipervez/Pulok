@@ -17,12 +17,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy app
 COPY . .
 
-# Environment for build
-ENV DJANGO_SECRET_KEY="temporary-secret-for-docker-build-only-change-at-runtime"
-ENV DJANGO_DEBUG="true"
-
-# Collect static files
-RUN python manage.py collectstatic --noinput
+# Collect static files (the throwaway key and debug flag exist only for this one build command,
+# so they never leak into the running container)
+RUN DJANGO_SECRET_KEY="temporary-secret-for-docker-build-only" DJANGO_DEBUG="true" python manage.py collectstatic --noinput
 
 EXPOSE 8080
 

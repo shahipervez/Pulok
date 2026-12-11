@@ -14,6 +14,8 @@ class JobsConfig(AppConfig):
             return
         if "runserver" in sys.argv and os.environ.get("RUN_MAIN") != "true":
             return
+        if os.environ.get("VERCEL"):  # serverless: no background threads — Vercel Cron calls /api/cron/daily/ instead
+            return
 
         try:
             from . import scheduler

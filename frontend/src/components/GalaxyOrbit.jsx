@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { hexA, toBn } from "../landing/hero/JobStarSky";
 import { SHAPES, makeGalaxy } from "./galaxyShapes";
 import "../styles/galaxy-orbit.css";
@@ -9,6 +10,7 @@ import "../styles/galaxy-orbit.css";
  *   depth    galaxies at the back pass BEHIND the black hole (smaller, dimmer); at the front they pass in front
  *   hover    the orbit stops, that galaxy spins up and glows, and a thread of light runs from it to the core
  *   sky      twinkling stars, a nebula haze, now and then a shooting star
+ *   portal   the black hole is the door to Autopilot: hover and it swells; click and you fall in (warp) → /autopilot
  * One canvas draws everything; the labels are buttons on top (keyboard + screen readers, click → that category).
  */
 const TAU = Math.PI * 2;
@@ -23,13 +25,18 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
   const tags = useRef([]);
   const hotRef = useRef(null);
   const [hot, setHot] = useState(null);
+  const [coreOn, setCoreOn] = useState(false);
+  const [warping, setWarping] = useState(false);
+  const coreRef = useRef(false);
+  const warpRef = useRef(0);
+  const navigate = useNavigate();
   const ring = items; // every category — Remote too — is a galaxy on the orbit; the black hole holds the centre
 
   useEffect(() => {
     const canvas = cv.current, ctx = canvas.getContext("2d"), el = wrap.current;
     const still = matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, dpr = 1, raf, visible = true, last = performance.now();
-    let spin = 0, orbitA = 0, comet = 0;
+    let spin = 0, orbitA = 0, comet = 0, coreHeat = 0;
 
     let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -82,13 +89,13 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
 
     // the black hole: far half of the disk, its lensed arcs, the shadow + photon ring, then the near half in front
     const drawBlackHole = (g, t) => {
-      const Rh = g.G * 0.11, flat = 0.22, tilt = -0.08, tc = Math.cos(tilt), ts = Math.sin(tilt);
+      const Rh = g.G * 0.15 * (1 + coreHeat * 0.12) * warpScale(), flat = 0.22, tilt = -0.08, tc = Math.cos(tilt), ts = Math.sin(tilt);
       const orbit = (r) => t * 0.9 * Math.pow(r, -1.5); // inner matter orbits faster (Kepler)
       const put = (lx, ly) => [g.cx + lx * tc - ly * ts, g.cy + lx * ts + ly * tc];
 
       // warm glow around it
       const glow = ctx.createRadialGradient(g.cx, g.cy, Rh * 0.8, g.cx, g.cy, Rh * 6);
-      glow.addColorStop(0, "rgba(255, 170, 80, .28)"); glow.addColorStop(0.35, "rgba(255, 110, 40, .10)"); glow.addColorStop(1, "rgba(0,0,0,0)");
+      glow.addColorStop(0, `rgba(255, 170, 80, ${0.28 + coreHeat * 0.22})`); glow.addColorStop(0.35, "rgba(255, 110, 40, .10)"); glow.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glow; ctx.fillRect(g.cx - Rh * 6, g.cy - Rh * 6, Rh * 12, Rh * 12);
 
       ctx.globalCompositeOperation = "lighter";
@@ -186,12 +193,18 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     };
 
+    // warp: after a click the hole swells until its shadow fills the sky (ease-in, ~0.9 s)
+    let warpP = 0;
+    const warpScale = () => 1 + Math.pow(warpP, 3) * 45;
+
     const frame = (now) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!visible || document.hidden) return;
       const t = still ? 0 : now / 1000;
       const hotId = hotRef.current;
+      coreHeat += ((coreRef.current ? 1 : 0) - coreHeat) * Math.min(1, dt * 6);
+      warpP = warpRef.current ? Math.min(1, (now - warpRef.current) / 900) : 0;
       if (!still) {
         spin += dt * 0.05; comet += dt * 0.11;
         if (!hotId) orbitA += dt * 0.03;
@@ -295,11 +308,30 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
   }, [ring.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enter = (id) => { hotRef.current = id; setHot(id); };
+  const coreIn = (on) => { coreRef.current = on; setCoreOn(on); };
+  const fallIn = () => {
+    if (warpRef.current) return;
+    if (matchMedia?.("(prefers-reduced-motion: reduce)").matches) { navigate("/autopilot"); return; }
+    warpRef.current = performance.now();
+    setWarping(true);
+    setTimeout(() => { scrollTo(0, 0); navigate("/autopilot"); }, 950);
+  };
   const leave = () => { hotRef.current = null; setHot(null); };
 
   return (
-    <div className="go-wrap" ref={wrap}>
+    <div className={`go-wrap ${warping ? "warping" : ""}`} ref={wrap}>
       <canvas ref={cv} className="go-canvas" aria-hidden="true" />
+      <button type="button" className={`go-core ${coreOn ? "on" : ""}`} onClick={fallIn}
+        onMouseEnter={() => coreIn(true)} onMouseLeave={() => coreIn(false)} onFocus={() => coreIn(true)} onBlur={() => coreIn(false)}
+        aria-label={L ? "অটোপাইলট — তোমার চাকরি খোঁজা, অটোপাইলটে" : "Autopilot — your job search on autopilot"}>
+        <span className="go-core-hit" aria-hidden="true" />
+        <span className="go-core-tag">
+          <em>{L ? "ব্ল্যাক হোলে ঢোকো" : "ENTER THE BLACK HOLE"}</em>
+          <b className={L ? "bn" : ""}>{L ? "অটোপাইলট" : "Autopilot"}</b>
+          <small className={L ? "bn" : ""}>{L ? "প্রতিদিন সকালে মিলে যাওয়া জব + এইচআর-কে ইমেইল · ফ্রি" : "Fitting roles every morning + the email to the person hiring · free"}</small>
+        </span>
+      </button>
+      <span className="go-warp" aria-hidden="true" />
 
 
       {ring.map((s, k) => (

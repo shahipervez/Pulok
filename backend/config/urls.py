@@ -2,6 +2,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.http import HttpResponseRedirect, JsonResponse
+from apps.autopilot import cron as autopilot_cron
 from django.urls import include, path
 
 
@@ -34,6 +35,8 @@ urlpatterns = [
     path("api/console/", include("apps.console.urls")),
     path("api/learning/", include("apps.learning.urls")),
     path("api/monitor/", include("apps.monitor.urls")),
+    path("api/autopilot/", include("apps.autopilot.urls")),
+    path("api/cron/daily/", autopilot_cron.daily),
 ]
 
 if settings.DEBUG:
