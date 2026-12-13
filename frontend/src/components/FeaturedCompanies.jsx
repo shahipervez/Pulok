@@ -452,6 +452,33 @@ function JobModal({ job, L, onClose }) {
   );
 }
 
+/** Counts up to `to` once it scrolls into view (instantly for reduced motion). */
+function CountUp({ to, L }) {
+  const ref = useRef(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !to) return undefined;
+    if (matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setN(to); return undefined; }
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / 1100);
+        setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [to]);
+  const txt = L ? String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]) : n;
+  return <b ref={ref} className="ac-num">{txt}</b>;
+}
+
 export default function FeaturedCompanies() {
   const [lang] = useLang();
   const L = lang === "bn" ? 1 : 0;
@@ -542,9 +569,16 @@ export default function FeaturedCompanies() {
   return (
     <section className="fc" ref={ref} aria-labelledby="fc-h">
       {/* Elevated Compact Header */}
-      <header className="fc-head fc-head-slim">
-        <h2 id="fc-h">
-          {L ? <>শীর্ষ <em>জব</em></> : <>Top <em>jobs</em></>}
+      <header className="fc-head fc-head-slim tj-head">
+        <p className="tj-kicker">{L ? "ফ্রেশারদের জন্য আজকের সেরা" : "Today's best for freshers"}</p>
+        <h2 id="fc-h" className={`tj-title ${L ? "bn" : ""}`}>
+          <span className="tj-top">{L ? "শীর্ষ" : "Top"}</span>
+          <em className="tj-jobs">{L ? "জব" : "jobs"}
+            <svg className="tj-swoosh" viewBox="0 0 220 26" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M4 18 C 60 4, 150 4, 216 14" />
+            </svg>
+          </em>
+          <span className="tj-spark" aria-hidden="true">✦</span>
         </h2>
         <span className="fc-live">
           <i />
@@ -641,8 +675,12 @@ export default function FeaturedCompanies() {
       <div className="fc-corporate-portals-section">
         <div className="fc-portals-bar">
           <div className="fc-portals-title">
-            <h4>{L ? "🏢 অফিসিয়াল কর্পোরেট ক্যারিয়ার পোর্টাল ডিরেক্টরি" : "🏢 Official Corporate Career Portals Directory"}</h4>
-            <p>{L ? "কোম্পানির সরাসরি ক্যারিয়ার পোর্টালে যেতে লোগোতে ক্লিক করুন" : "Click any logo to visit their verified official career portal"}</p>
+            <p className="ac-kicker">{L ? "অফিসিয়াল ক্যারিয়ার পোর্টাল" : "Official career portals"}</p>
+            <h3 className={`ac-title ${L ? "bn" : ""}`}>
+              {L ? <><span className="ac-all">সব</span> <CountUp to={list.length} L={L} /> <span>টি কোম্পানি</span> <em>এখানেই।</em></>
+                : <><span className="ac-all">All</span> <CountUp to={list.length} L={L} /> <span>companies</span> <em>are here.</em></>}
+            </h3>
+            <p className="ac-sub">{L ? "লোগোতে ক্লিক করো — সোজা কোম্পানির নিজের ক্যারিয়ার পোর্টালে চলে যাবে।" : "Tap a logo to jump straight to the company's own career portal."}</p>
           </div>
 
           <button

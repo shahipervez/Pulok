@@ -1,0 +1,58 @@
+/* SHOWCASE — the big "Top jobs" title, the ticket-stub job card footer, and "All N companies are here." */
+
+/* ---------- Top jobs ---------- */
+.tj-head { gap: 6px !important; margin-bottom: 26px !important; }
+.tj-kicker { margin: 0; font: 800 12px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase;
+  background: linear-gradient(90deg, #7C3AED, #DB2777); -webkit-background-clip: text; background-clip: text; color: transparent; }
+section.fc .fc-head .tj-title { position: relative; display: inline-flex; align-items: baseline; gap: .18em; margin: 0 !important;
+  font-size: clamp(52px, 8vw, 108px); line-height: .95; letter-spacing: -.045em; }
+.tj-top { font: 900 1em/1 var(--sans); color: transparent; -webkit-text-stroke: 2px #14121D;
+  background: linear-gradient(180deg, transparent 52%, #FFD36B 52%, #FFC23D 88%, transparent 88%);
+  -webkit-background-clip: text; background-clip: text; }
+section.fc .fc-head .tj-title em.tj-jobs { position: relative; font: italic 400 1.04em/1 var(--serif, Georgia), serif; letter-spacing: -.02em; padding-right: .06em;
+  background: linear-gradient(100deg, #7C3AED 0%, #DB2777 35%, #F59E0B 60%, #0891B2 85%, #7C3AED 100%); background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tjShine 7s linear infinite; }
+@keyframes tjShine { to { background-position: -240% 0; } }
+.tj-swoosh { position: absolute; left: 2%; right: -2%; bottom: -.16em; width: 100%; height: .26em; overflow: visible; }
+.tj-swoosh path { fill: none; stroke: url(#none); stroke: #F59E0B; stroke-width: 5; stroke-linecap: round;
+  stroke-dasharray: 260; stroke-dashoffset: 260; animation: tjDraw 1.1s .3s cubic-bezier(.65,0,.35,1) forwards; }
+@keyframes tjDraw { to { stroke-dashoffset: 0; } }
+.tj-spark { position: absolute; right: -.55em; top: -.1em; font-size: .32em; color: #F59E0B; animation: tjTwinkle 2.4s ease-in-out infinite; }
+@keyframes tjTwinkle { 50% { transform: scale(.6) rotate(45deg); opacity: .5; } }
+.tj-title.bn .tj-top, .tj-title.bn em.tj-jobs { font-family: 'Hind Siliguri', var(--sans) !important; font-style: normal !important; font-weight: 700 !important; }
+.tj-title.bn .tj-top { -webkit-text-stroke-width: 1.5px; }
+
+/* ---------- job card: a ticket with a tear-off stub ---------- */
+.jc2 .jc2-foot { position: relative; margin: auto -18px -16px; padding: 12px 18px 14px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--cc) 30%, #E7E1D2);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 5%, #fff), color-mix(in srgb, var(--cc) 9%, #fff)); transition: background .3s; }
+.jc2 .jc2-foot::before, .jc2 .jc2-foot::after { /* the punched notches of a ticket */
+  content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--jc2-page, #FAF7F1); box-shadow: inset 0 0 0 1px #ECE7DA; }
+.jc2 .jc2-foot::before { left: -9px; } .jc2 .jc2-foot::after { right: -9px; }
+.jc2-when { display: inline-flex; align-items: center; gap: 6px; }
+.jc2-when::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--cc) 70%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc) 18%, transparent); }
+.jc2 .jc2-btn:not(.done) { padding: 8px 8px 8px 16px; gap: 10px; border: 1.5px solid color-mix(in srgb, var(--cc) 55%, transparent);
+  background: #fff; color: color-mix(in srgb, var(--cc) 70%, #14121D); box-shadow: 0 6px 16px -10px var(--cc); }
+.jc2 .jc2-btn:not(.done) i { background: var(--cc); color: #fff; width: 26px; height: 26px; }
+.jc2:hover .jc2-foot { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 9%, #fff), color-mix(in srgb, var(--cc) 16%, #fff)); }
+.jc2:hover .jc2-btn:not(.done), .jc2 .jc2-btn:not(.done):hover { background: var(--cc); color: #fff; border-color: var(--cc); box-shadow: 0 10px 22px -10px var(--cc); }
+.jc2:hover .jc2-btn:not(.done) i, .jc2 .jc2-btn:not(.done):hover i { background: #fff; color: var(--cc); transform: translateX(3px) rotate(-45deg); }
+@media (max-width: 760px) { .jc2 .jc2-foot { margin: auto -15px -14px; padding: 11px 15px 13px; } }
+
+/* ---------- All N companies are here. ---------- */
+.fc-portals-bar { align-items: flex-end !important; }
+.ac-kicker { margin: 0 0 6px !important; font: 800 11.5px/1 var(--sans) !important; letter-spacing: .22em; text-transform: uppercase; color: #B7791F !important; }
+.ac-title { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .22em; font: 900 clamp(30px, 4.4vw, 58px)/1 var(--sans); letter-spacing: -.035em; color: #14121D; }
+.ac-all { position: relative; padding: 0 .12em; color: #fff; z-index: 0; }
+.ac-all::before { content: ""; position: absolute; inset: .08em -.02em -.02em; z-index: -1; border-radius: .18em; transform: rotate(-3deg);
+  background: linear-gradient(135deg, #14121D, #3B2F63); box-shadow: 0 8px 20px -10px rgba(20,18,29,.6); }
+.ac-num { font-variant-numeric: tabular-nums; font-size: 1.25em; line-height: .9;
+  background: linear-gradient(120deg, #F59E0B, #DB2777 55%, #7C3AED); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(219, 39, 119, .25)); }
+.ac-title em { font: italic 400 1.02em/1 var(--serif, Georgia), serif; letter-spacing: -.01em; color: #7C3AED; }
+.ac-title.bn, .ac-title.bn em { font-family: 'Hind Siliguri', var(--sans); font-style: normal; font-weight: 700; }
+.ac-sub { margin: 10px 0 0 !important; color: #6B6880 !important; font: 500 14.5px/1.45 var(--sans) !important; }
+
+@media (prefers-reduced-motion: reduce) { .tj-jobs, .tj-spark { animation: none !important; } .tj-swoosh path { animation: none; stroke-dashoffset: 0; } }
+.tj-head .fc-live { margin-top: 14px; }
