@@ -18,3 +18,4 @@ backend/.env.*
 !backend/.env.example
 .vercel
 .env*
+backend/db.sqlite3-*

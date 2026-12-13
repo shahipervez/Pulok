@@ -16,7 +16,7 @@ import { SHAPES } from "./galaxyShapes";
  */
 const TAU = Math.PI * 2;
 
-function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "" }) {
+function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "", bg = false }) {
   const cv = useRef(null);
   const hot = useRef(0);
   const introRef = useRef(introT0);
@@ -30,7 +30,7 @@ function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "" }) {
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
     const P = [];
-    for (let k = 0; k < 560; k++) {
+    for (let k = 0; k < (bg ? 2400 : 560); k++) { // the background galaxy is big: many more stars
       const u = rnd();
       let r, th, kind = "arm";
       if (u < 0.22) { r = Math.pow(rnd(), 2) * 0.28; th = rnd() * TAU; kind = "core"; }
@@ -87,7 +87,7 @@ function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "" }) {
         const tw = 0.75 + 0.25 * Math.sin(t * 2.2 + p.tw);
         ctx.globalAlpha = p.b * tw * e * (0.8 + h * 0.4);
         ctx.fillStyle = p.kind === "core" || p.r < 0.18 ? "#FFF4D6" : p.r > 0.75 && p.kind === "arm" ? "#C7D2FE" : s.c;
-        const z = p.size * (1 + h * 0.25) * Math.max(1, Math.min(2.1, R / 75));
+        const z = p.size * (1 + h * 0.25) * Math.max(1, Math.min(bg ? 2.8 : 2.1, R / 75));
         ctx.fillRect(x - z / 2, y - z / 2, z, z);
       }
       // bright nucleus
@@ -117,8 +117,10 @@ function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "" }) {
       onMouseLeave={() => setHot(false)}
       onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
-      onClick={() => onGo(s)}
-      aria-label={`${s.name[L]} — ${count} ${L ? "টি পদ" : "open jobs"}`}
+      onClick={() => !bg && onGo(s)}
+      tabIndex={bg ? -1 : undefined}
+      aria-hidden={bg || undefined}
+      aria-label={bg ? undefined : `${s.name[L]} — ${count} ${L ? "টি পদ" : "open jobs"}`}
     >
       <canvas ref={cv} />
       <span className="gal-lbl">
@@ -162,8 +164,8 @@ export default function GalaxyRail({ items, L, counts = {}, introT0, onGo }) {
     morph(() => setSel((v) => (v === s.id ? null : s.id)));
     setTimeout(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 450);
   };
-  // order: small galaxies first (as a row of tabs), the chosen one last (big, centre stage)
-  const ordered = sel ? [...items.filter((x) => x.id !== sel), cur] : items;
+  // chosen: the other galaxies stay as a row of small tabs; the chosen one becomes the sky behind its jobs panel
+  const ordered = sel ? items.filter((x) => x.id !== sel) : items;
 
   return (
     <div className={`gal-wrap ${sel ? "focus" : ""}`} style={cur ? { "--c": cur.c } : undefined}>
@@ -173,15 +175,17 @@ export default function GalaxyRail({ items, L, counts = {}, introT0, onGo }) {
           {ordered.map((s) => {
             const i = items.indexOf(s);
             return (
-              <GalaxyOrb key={s.id} s={s} i={i} L={L} count={counts[s.id] ?? 0} introT0={introT0}
-                mode={s.id === sel ? "big" : "mini"} onGo={choose} />
+              <GalaxyOrb key={s.id} s={s} i={i} L={L} count={counts[s.id] ?? 0} introT0={introT0} mode="mini" onGo={choose} />
             );
           })}
         </div>
       )}
 
       {cur && (
-        <section className="gal-jobs" ref={panel} aria-live="polite">
+        <section className="gal-jobs with-sky" ref={panel} aria-live="polite">
+          <div className="gal-jobs-sky" aria-hidden="true">
+            <GalaxyOrb s={cur} i={items.indexOf(cur)} L={L} count={counts[cur.id] ?? 0} introT0={introT0} mode="big" bg onGo={choose} />
+          </div>
           <header>
             <h3 className={L ? "bn" : ""}>
               <i>{cur.icon}</i> {cur.name[L]} <em>{L ? "গ্যালাক্সির তারারা" : "galaxy — its stars"}</em>
