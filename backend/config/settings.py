@@ -112,6 +112,9 @@ if _DB_URL:
             "HOST": _u.hostname, "PORT": str(_u.port or 5432),
             "OPTIONS": {"sslmode": _q.get("sslmode", "require")},
             "CONN_MAX_AGE": 0 if os.getenv("VERCEL") else 60,  # serverless: no connection held between invocations
+            # Neon / Vercel Postgres connect through a transaction-mode pooler (PgBouncer), which drops the
+            # server-side cursors .iterator() uses between statements — keep cursors client-side
+            "DISABLE_SERVER_SIDE_CURSORS": True,
         }
     }
 elif os.getenv("POSTGRES_DB"):
