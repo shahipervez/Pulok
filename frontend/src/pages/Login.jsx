@@ -80,7 +80,7 @@ export default function Login() {
         <div className="forest-nav-container">
           {/* Official Golden Deer Logo */}
           <Link to="/" className="forest-brand-link">
-            <img src="/logo-gold.png" alt="Sonarhorin Logo" className="forest-brand-logo" />
+            <img src="/logo-mark.svg" alt="Sonarhorin Logo" className="forest-brand-logo" />
             <span className="forest-brand-text">
               <span className="part-sonar">SONAR</span>
               <span className="part-horin">HORIN</span>

@@ -3,7 +3,7 @@ import { useAuth } from "../auth";
 
 /** role: undefined = any signed-in user · "employer" · "admin". The server checks the same rules on every API call. */
 export default function RequireAuth({ children, role }) {
-  const { user, ready } = useAuth();
+  const { user, checked: ready } = useAuth();
   const loc = useLocation();
   if (!ready) return <div className="page"><div className="wrap"><p className="muted">Loading…</p></div></div>;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}${role === "employer" ? "&as=employer" : ""}`} replace />;

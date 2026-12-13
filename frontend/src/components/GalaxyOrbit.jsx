@@ -52,7 +52,7 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
     // white-hot inner edge → yellow → orange → deep red rim
     // the Sonarhorin deer, glowing inside the event horizon
     const LOGO = new Image();
-    LOGO.src = "/logo-gold.png";
+    LOGO.src = "/logo-mark.svg";
     const heat = (r) => (r < 1.85 ? "#FFF8E7" : r < 2.3 ? "#FFE08A" : r < 2.9 ? "#FFB347" : r < 3.6 ? "#FF7A1A" : "#C2410C");
 
     // one small galaxy per category, each with its own shape

@@ -10,7 +10,7 @@ class JobsConfig(AppConfig):
 
     def ready(self):
         # Don't run background threads during migrations or test runs
-        if any(cmd in sys.argv for cmd in ["migrate", "makemigrations", "test", "check", "collectstatic"]):
+        if any(cmd in sys.argv for cmd in ["migrate", "makemigrations", "test", "check", "collectstatic", "import_cycle"]):
             return
         if "runserver" in sys.argv and os.environ.get("RUN_MAIN") != "true":
             return
