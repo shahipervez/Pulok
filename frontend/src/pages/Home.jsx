@@ -1,20 +1,21 @@
-import { lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import LazySection from "../components/LazySection";
 import { useNavigate } from "react-router-dom";
 import { getTrack, hasChosenTrack, useTrack } from "../track";
 import { useLang } from "../i18n";
 import EntryGate from "../landing/EntryGate";
 import FeaturedCompanies from "../components/FeaturedCompanies";
-const Experience = lazy(() => import("../landing/Experience"));
+const Experience = lazyRetry(() => import("../landing/Experience"));
 import Hero from "../landing/Hero";
-const Painter = lazy(() => import("../landing/Painter"));
-const Playlist = lazy(() => import("../landing/Playlist"));
+const Painter = lazyRetry(() => import("../landing/Painter"));
+const Playlist = lazyRetry(() => import("../landing/Playlist"));
 import Popups from "../landing/Popups";
-const Roadmap = lazy(() => import("../landing/Roadmap"));
-const Services = lazy(() => import("../landing/Services"));
-const StoryAnimation = lazy(() => import("../landing/StoryAnimation"));
-const SuccessStories = lazy(() => import("../landing/SuccessStories"));
-const Tutorial = lazy(() => import("../landing/Tutorial"));
+import { lazyRetry } from "../lib/lazy";
+const Roadmap = lazyRetry(() => import("../landing/Roadmap"));
+const Services = lazyRetry(() => import("../landing/Services"));
+const StoryAnimation = lazyRetry(() => import("../landing/StoryAnimation"));
+const SuccessStories = lazyRetry(() => import("../landing/SuccessStories"));
+const Tutorial = lazyRetry(() => import("../landing/Tutorial"));
 
 /**
  * Page 1. First visit → “তুমি কেন এসেছো?” (Job / Internship / Startup). Everything below then follows that choice:
