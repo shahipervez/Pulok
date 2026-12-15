@@ -1,13 +1,12 @@
 import { Link } from "react-router-dom";
 import { useT } from "../i18n";
-import Logo from "./Logo";
 
 export default function Footer() {
   const t = useT();
   return (
     <footer id="footer">
       <div className="f-top">
-        <div className="logo"><Logo /></div>
+        <Link to="/" className="f-lockup" aria-label="সোনারহরিণ — Sonarhorin home"><img src="/logo-full.jpg" alt="Sonarhorin" width="616" height="548" loading="lazy" decoding="async" /></Link>
         <small>{t("Built for freshers. Made in Bangladesh.", "ফ্রেশারদের জন্য, বাংলাদেশে তৈরি।")}</small>
       </div>
       <div className="search">

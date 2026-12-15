@@ -80,7 +80,7 @@ export default function Login() {
         <div className="forest-nav-container">
           {/* Official Golden Deer Logo */}
           <Link to="/" className="forest-brand-link">
-            <img src="/logo-mark.svg" alt="Sonarhorin Logo" className="forest-brand-logo" />
+            <img src="/logo-icon.webp" srcSet="/logo-icon.webp 1x, /logo-icon-256.webp 2x" width="64" height="64" alt="Sonarhorin Logo" className="forest-brand-logo" />
             <span className="forest-brand-text">
               <span className="part-sonar">SONAR</span>
               <span className="part-horin">HORIN</span>
@@ -119,7 +119,7 @@ export default function Login() {
 
             {/* Golden Deer Crest Emblem */}
             <div className="forest-card-crest">
-              <img src="/logo-gold.png" alt="Golden Deer Emblem" className="forest-card-stag-img" />
+              <img src="/logo-mark.webp" width="320" height="320" alt="Golden Deer Emblem" className="forest-card-stag-img" />
             </div>
 
             {/* Title */}

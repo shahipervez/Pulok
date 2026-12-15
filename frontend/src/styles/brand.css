@@ -40,3 +40,12 @@
 @media (min-width:900px){.ex8-bn-deer.brand-mark{width:62px!important;height:62px!important;border-radius:18px}.ex8-bn-deer.brand-mark::before{border-radius:20px}}
 
 @media (prefers-reduced-motion:reduce){.brand-mark::before,.brand-mark::after,.brand .word{animation:none}}
+
+/* footer: the full Sonarhorin lockup (deer, ring, wordmark) as a dark card with a warm glow */
+.f-lockup { display: block; width: min(300px, 78vw); margin: 0 auto; border-radius: 22px; overflow: hidden; line-height: 0;
+  box-shadow: 0 24px 60px -24px rgba(180, 110, 20, .55), 0 0 0 1px rgba(255, 194, 61, .25); transition: transform .35s cubic-bezier(.2,1.2,.4,1), box-shadow .35s; }
+.f-lockup img { width: 100%; height: auto; display: block; }
+.f-lockup:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 30px 70px -24px rgba(220, 140, 30, .7), 0 0 0 1px rgba(255, 194, 61, .45); }
+.f-top:has(.f-lockup) { display: grid; justify-items: center; gap: 12px; text-align: center; }
+/* the new mark already has its own detail: let it fill more of the badge */
+.brand-mark img, .brand .brand-mark .brand-golden-deer-logo { width: 92%; height: 92%; transform: none; }

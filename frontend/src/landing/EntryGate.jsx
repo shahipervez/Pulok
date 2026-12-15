@@ -160,7 +160,7 @@ export default function EntryGate({ onDone }) {
       <header className="ex8-nav-bar">
         <div className="ex8-brand-col">
           <div className="ex8-brand-logo">
-            <span className="brand-mark ex8-bn-deer" aria-hidden="true"><img src="/logo-mark.svg" alt="" draggable="false" /></span>
+            <span className="brand-mark ex8-bn-deer" aria-hidden="true"><img src="/logo-icon.webp" srcSet="/logo-icon.webp 1x, /logo-icon-256.webp 2x" width="64" height="64" alt="" draggable="false" /></span>
             <span className="ex8-logo-bn" lang="bn"><span className="ex8-logo-symbol">সোনার</span><span className="ex8-logo-suffix">হরিণ</span></span>
           </div>
         </div>

@@ -125,7 +125,7 @@ export default function InternSolar({ cats, gate, counts, onPick, L, gateCodes, 
       {/* the sun: Sonarhorin */}
       <div className="is-sun" style={{ left: cx, top: cy }}>
         <span className="is-sun-rays" aria-hidden="true" />
-        <img src="/logo-gold.png" alt="" />
+        <img src="/logo-icon-256.webp" alt="" />
       </div>
 
       {cats.map((c, k) => {

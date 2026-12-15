@@ -9,7 +9,7 @@ export default function Logo({ light = false, size = "md", showText = true, bang
   return (
     <span className={`brand ${light ? "light" : ""} logo-size-${size}`}>
       <span className="brand-mark">
-        <img src="/logo-mark.svg" alt={showText ? "" : "Sonarhorin"} className="brand-golden-deer-logo" draggable="false" />
+        <img src="/logo-icon.webp" srcSet="/logo-icon.webp 1x, /logo-icon-256.webp 2x" width="64" height="64" alt={showText ? "" : "Sonarhorin"} className="brand-golden-deer-logo" draggable="false" />
       </span>
       {showText && (bangla
         ? <span className="word word-bn" lang="bn">সোনারহরিণ</span>

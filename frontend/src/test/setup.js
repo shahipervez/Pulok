@@ -9,7 +9,12 @@ afterAll(() => server.close());
 
 // jsdom lacks these browser APIs some components touch
 globalThis.matchMedia ||= (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-globalThis.IntersectionObserver ||= class { observe() {} unobserve() {} disconnect() {} };
+// everything counts as on screen, so lazily mounted sections render in tests too
+globalThis.IntersectionObserver = class {
+  constructor(cb) { this.cb = cb; }
+  observe(el) { setTimeout(() => this.cb([{ isIntersecting: true, intersectionRatio: 1, target: el }], this), 0); }
+  unobserve() {} disconnect() {} takeRecords() { return []; }
+};
 globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} };
 globalThis.scrollTo ||= () => {};
 import "./canvas";

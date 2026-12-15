@@ -202,7 +202,7 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
           <span className="iu-sun-rays" />
           <span className="iu-sun-corona" />
           <span className="iu-sun-disc" />
-          <img className="iu-sun-logo" src="/logo-gold.png" alt="" />
+          <img className="iu-sun-logo" src="/logo-icon-256.webp" alt="" />
         </div>
         {orbiters.map((c, k) => planet(c, k + 1))}
       </div>

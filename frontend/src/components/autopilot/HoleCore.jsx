@@ -25,7 +25,7 @@ export default function HoleCore({ size = 280, progress = 0, pulse = 0, paused =
     const DISK = Array.from({ length: 1500 }, () => ({ r: 1.45 + Math.pow(rnd(), 1.6) * 1.55, th: rnd() * TAU, s: 0.7 + rnd() * 1.3, b: 0.5 + rnd() * 0.5, tw: rnd() * TAU }));
     const LENS = Array.from({ length: 600 }, () => ({ r: 1.06 + Math.pow(rnd(), 2) * 0.5, th: rnd() * TAU, s: 0.5 + rnd(), b: 0.4 + rnd() * 0.6 }));
     const heat = (r) => (r < 1.8 ? "#FFF8E7" : r < 2.2 ? "#FFE08A" : r < 2.8 ? "#FFB347" : r < 3.4 ? "#FF7A1A" : "#C2410C");
-    const LOGO = new Image(); LOGO.src = "/logo-mark.svg";
+    const LOGO = new Image(); LOGO.src = "/logo-icon-256.webp";
     let raf, vis = true, glow = 0;
     const io = new IntersectionObserver((e) => (vis = e[0].isIntersecting)); io.observe(canvas);
     const cx = size / 2, cy = size / 2, Rh = size * 0.15, flat = 0.26, tilt = -0.12;
