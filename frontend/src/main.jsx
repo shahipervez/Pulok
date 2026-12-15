@@ -48,3 +48,18 @@ createRoot(document.getElementById("root")).render(
     }
   });
 }
+
+// A page's CSS/JS chunk failed to preload. Usually a navigation cut it short (Safari does this) — harmless, the file
+// loads again when needed. After a new deploy the old file may be gone (404): then reload once to get the new site.
+addEventListener("vite:preloadError", (e) => {
+  e.preventDefault();
+  const url = String(e.payload?.message || "").match(/\/assets\/[^\s"')]+/)?.[0];
+  if (!url) return;
+  fetch(url, { method: "HEAD", cache: "no-store" }).then((r) => {
+    if (r.status !== 404) return;
+    let tried = false;
+    try { tried = sessionStorage.getItem("sh_chunk_reload") === "1"; sessionStorage.setItem("sh_chunk_reload", "1"); } catch { /* private mode */ }
+    if (!tried) location.reload();
+  }).catch(() => {});
+});
+
