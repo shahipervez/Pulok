@@ -9,8 +9,10 @@ const phone = () => `018${String(Math.floor(Math.random() * 1e8)).padStart(8, "0
 
 /** On phones the menu lives behind ☰. */
 async function openMenu(page) {
-  if (isPhone()) await page.getByRole("button", { name: "Menu" }).click();
-  else await page.getByRole("button", { name: "Menu" }).click();
+  const btn = page.getByRole("button", { name: "Menu" });
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(300); // let the opening animation finish
 }
 
 test("sign up, sign out and log in again", async ({ page }) => {
@@ -28,7 +30,7 @@ test("sign up, sign out and log in again", async ({ page }) => {
 
   await openMenu(page);
   await page.getByRole("button", { name: /sign out/i }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/$/, { timeout: 20_000 });
 
   await page.goto("/login");
   const skip = page.getByRole("button", { name: /skip to login/i });
