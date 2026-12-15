@@ -1,5 +1,6 @@
 // Every route at 9 widths (320–1920) in portrait and phones/tablets in landscape: no sideways scrolling, no uncaught errors, nothing left loading.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./base";
+import { bypassHeaders } from "./base";
 import { expectNoSideScroll, expectSettled, signUp, skipGate, watch } from "./helpers";
 
 // portrait phones/tablets/desktops, then landscape phones/tablets
@@ -19,8 +20,8 @@ test.describe("responsive — public pages", () => {
   let dynamic = [];
   test.beforeAll(async ({ request }) => {
     if (test.info().project.name !== "desktop-chrome") return;
-    const jobs = await (await request.get("/api/jobs/")).json();
-    const maps = await (await request.get("/api/learning/roadmaps/")).json();
+    const jobs = await (await request.get("/api/jobs/", { headers: bypassHeaders })).json();
+    const maps = await (await request.get("/api/learning/roadmaps/", { headers: bypassHeaders })).json();
     const job = jobs.jobs?.[0]?.id;
     const slug = (Array.isArray(maps) ? maps : maps.roadmaps || [])[0]?.slug;
     dynamic = [job && `/jobs/${job}`, slug && `/learn/${slug}`].filter(Boolean);

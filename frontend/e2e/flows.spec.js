@@ -1,6 +1,6 @@
 // The main user flows from INVENTORY.md, on desktop Chrome, Pixel 7 and iPhone 14.
 // Each one also checks: no uncaught errors, no request of ours left hanging, no spinner after 20 s.
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./base";
 import path from "path";
 import { expectSettled, signUp, skipGate, watch } from "./helpers";
 

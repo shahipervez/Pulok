@@ -120,7 +120,8 @@ export default function SonarGuideBot() {
   }, [open]);
 
   // don't cover full-screen tools
-  const hidden = useMemo(() => /^\/(efficiency\/\d+|u\/|interview\/\d+)/.test(pathname), [pathname]);
+  // hidden on exam screens and on the sign-in/sign-up pages, where its button would cover the form's own controls
+  const hidden = useMemo(() => /^\/(efficiency\/\d+|u\/|interview\/\d+|login|register|forgot-password|reset-password)/.test(pathname), [pathname]);
 
   const reply = (m) => { setTyping(false); setMsgs((p) => [...p, { from: "bot", ...m }]); };
 

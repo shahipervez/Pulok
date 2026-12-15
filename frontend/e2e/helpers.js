@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { bypassHeaders } from "./base";
 
 /** Messages from the browser that are not our bugs (third-party sites' favicons, the silent session check). */
 const IGNORE = [
@@ -45,7 +46,7 @@ export async function signUp(page, tag = "e2e") {
   const password = `Pw-${Math.random().toString(36).slice(2, 10)}-9a`;
   const r = await page.request.post("/api/auth/register/", {
     data: { email, password, full_name: "E2E Tester", major: "CSE", phone: `017${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`, university: "Test University" },
-    headers: { "X-Requested-With": "sonarhorin" },
+    headers: { "X-Requested-With": "sonarhorin", ...bypassHeaders },
   });
   expect(r.ok(), `register failed: ${r.status()} ${await r.text()}`).toBeTruthy();
   await page.addInitScript(() => { try { localStorage.setItem("sh_signed_in", "1"); localStorage.setItem("prothom_track", "job"); sessionStorage.setItem("prothom_track_session_chosen", "1"); } catch { /* */ } });
