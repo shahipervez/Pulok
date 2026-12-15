@@ -16,3 +16,9 @@ frontend/dist/
 extension/
 .env.local
 .vercel/
+# test output
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/
+frontend/.env.e2e.local
+backend/.env.neon*
