@@ -1,3 +1,4 @@
+import { toast } from "./utils";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
@@ -32,3 +33,16 @@ createRoot(document.getElementById("root")).render(
     </ConfigProvider>
   </BrowserRouter>,
 );
+
+// Safety net: an action whose error nobody caught (a click that failed on the server or the network) still tells
+// the person what happened instead of silently doing nothing.
+{
+  addEventListener("unhandledrejection", (e) => {
+    const r = e.reason;
+    if (r && (r.name === "AbortError" || r === "timeout")) return;
+    if (r && typeof r.status === "number") {
+      e.preventDefault();
+      toast(r.status === 401 ? "Please log in again." : r.message || "Something went wrong. Please try again.");
+    }
+  });
+}

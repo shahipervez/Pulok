@@ -83,12 +83,14 @@ function ProgramModal({ p, onClose, onApplied }) {
     addEventListener("keydown", esc); document.body.style.overflow = "hidden";
     return () => { removeEventListener("keydown", esc); document.body.style.overflow = ""; };
   }, [onClose]);
+  const [busy, setBusy] = useState(false);
   const apply = async (e) => {
-    e.preventDefault(); setErr("");
+    e.preventDefault(); if (busy) return; setErr(""); setBusy(true);
     try {
       await api(`/api/programs/${p.id}/apply/`, { method: "POST", body: { motivation: text } });
       setDone(true); onApplied(p.id); confetti(); toast("Application submitted! We'll email you about next steps.");
     } catch (x) { setErr(x.message); }
+    setBusy(false);
   };
   return (
     <div className="modal-bg" onClick={onClose}>
@@ -119,7 +121,7 @@ function ProgramModal({ p, onClose, onApplied }) {
               <label className="field"><span>Why do you want to join? (min 40 characters)</span>
                 <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="What you want to learn, what you've done so far…" /></label>
               {err && <p className="err">{err}</p>}
-              <button className="btn btn-ink">Apply now →</button> <Link to="/cv" className="link small">Check your CV first</Link>
+              <button className="btn btn-ink" disabled={busy}>{busy ? "Sending…" : "Apply now →"}</button> <Link to="/cv" className="link small">Check your CV first</Link>
             </form>
           )}
       </div>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import "./components/applyExtension"; // records applications the extension saw submitted, on any page
@@ -25,6 +26,7 @@ const QuickTest = lazy(() => import("./pages/QuickTest"));
 const Interview = lazy(() => import("./pages/Interview"));
 const Jobs = lazy(() => import("./pages/Jobs"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 const Autopilot = lazy(() => import("./pages/Autopilot"));
 const JobOfDay = lazy(() => import("./pages/JobOfDay"));
 const ColdEmailTool = lazy(() => import("./pages/ColdEmailTool"));
@@ -105,6 +107,7 @@ export default function App() {
       {!exam && <GenZLayer />}
       <Telemetry />
       <main>
+        <ErrorBoundary resetKey={pathname}>
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -148,9 +151,10 @@ export default function App() {
             <Route path="/efficiency/:id" element={P(<EfficiencyRun />)} />
             <Route path="/employer" element={<RequireAuth role="employer"><EmployerPanel /></RequireAuth>} />
             <Route path="/admin-panel" element={<RequireAuth role="admin"><AdminPanel /></RequireAuth>} />
-            <Route path="*" element={<div className="page"><div className="wrap narrow"><h1 className="h2">Page not found</h1></div></div>} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
       {!exam && <Footer />}
       {!exam && <SonarGuideBot />}

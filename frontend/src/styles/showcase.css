@@ -56,3 +56,13 @@ section.fc .fc-head .tj-title em.tj-jobs { position: relative; font: italic 400 
 
 @media (prefers-reduced-motion: reduce) { .tj-jobs, .tj-spark { animation: none !important; } .tj-swoosh path { animation: none; stroke-dashoffset: 0; } }
 .tj-head .fc-live { margin-top: 14px; }
+
+/* error boundary + 404 */
+.eb-page, .nf-page { min-height: 70vh; display: grid; place-items: center; padding: 110px 16px 60px; text-align: center; }
+.eb-box, .nf-box { display: grid; gap: 12px; justify-items: center; }
+.eb-emoji { margin: 0; font-size: 44px; }
+.nf-code { margin: 0; font: 900 clamp(80px, 18vw, 160px)/.9 var(--sans); letter-spacing: -.06em;
+  background: linear-gradient(120deg, #F59E0B, #DB2777 55%, #7C3AED); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nf-box code { padding: 2px 6px; border-radius: 6px; background: #F4F1E8; word-break: break-all; }
+.eb-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+.eb-actions .btn { min-height: 44px; display: inline-flex; align-items: center; }

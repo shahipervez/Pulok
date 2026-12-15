@@ -37,7 +37,7 @@ let refreshing = null;
 /** One refresh at a time — parallel 401s share the same promise. */
 export function refreshAccess() {
   if (!refreshing) {
-    refreshing = fetch(`${BASE}/api/auth/refresh/`, {
+    refreshing = fetchWithTimeout(`${BASE}/api/auth/refresh/`, {
       method: "POST",
       credentials: "include",
       headers: { "X-Requested-With": "sonarhorin" },
@@ -63,15 +63,39 @@ function authHeaders(extra = {}) {
   return h;
 }
 
-/** api("/api/x/", {method, body, form, blob}) — JSON by default, auto JWT + one silent refresh retry. */
-export async function api(path, { method = "GET", body, form, blob = false, retry = true } = {}) {
+/** Slow, CPU-heavy server work (CV judging, interviews, coaching, autopilot matching, chat) gets 60 s; everything else 15 s. */
+const SLOW = [/^\/api\/cv\//, /^\/api\/interviews\//, /^\/api\/career\//, /^\/api\/autopilot\/(preview|drop|matches\/\d+\/pitch)/,
+  /^\/api\/learning\/chat/, /^\/api\/auth\/parse-cv/, /^\/api\/assessments\//, /^\/api\/jobs\/(apply-bulk|\d+\/apply)/];
+export const timeoutFor = (path) => (SLOW.some((rx) => rx.test(path)) ? 60000 : 15000);
+
+/** fetch with a deadline: a request that never answers ends as a clear, retryable error instead of a spinner forever. */
+export async function fetchWithTimeout(url, opts = {}, ms = 15000) {
+  const ctl = new AbortController();
+  const outer = opts.signal;
+  if (outer) outer.addEventListener("abort", () => ctl.abort(), { once: true });
+  const t = setTimeout(() => ctl.abort("timeout"), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctl.signal });
+  } catch (e) {
+    if (ctl.signal.aborted && ctl.signal.reason === "timeout") {
+      throw new ApiError(408, { detail: "The server took too long to answer. Please try again." });
+    }
+    if (outer?.aborted) throw e; // the caller cancelled on purpose
+    throw new ApiError(0, { detail: "Couldn't reach the server. Check your internet connection and try again." });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/** api("/api/x/", {method, body, form, blob}) — JSON by default, auto JWT + one silent refresh retry, and a timeout. */
+export async function api(path, { method = "GET", body, form, blob = false, retry = true, timeout } = {}) {
   const headers = authHeaders();
   let payload;
   if (form) payload = form;
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
-  const r = await fetch(`${BASE}${path}`, { method, headers, body: payload, credentials: "include" });
+  const r = await fetchWithTimeout(`${BASE}${path}`, { method, headers, body: payload, credentials: "include" }, timeout ?? timeoutFor(path));
   if (r.status === 401 && retry && !path.startsWith("/api/auth/login") && (await refreshAccess())) {
-    return api(path, { method, body, form, blob, retry: false });
+    return api(path, { method, body, form, blob, retry: false, timeout });
   }
   if (blob && r.ok) return r.blob();
   const text = await r.text();
