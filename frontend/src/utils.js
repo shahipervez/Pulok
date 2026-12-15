@@ -1,5 +1,5 @@
 export const fmt = (n) => Number(n).toLocaleString("en-US");
-export const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, "0")}`;
+export const mmss = (s) => { const t = Math.max(0, Math.floor(Number(s) || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 
 export function toast(msg) {
   let t = document.getElementById("toast");

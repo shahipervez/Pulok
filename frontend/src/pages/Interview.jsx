@@ -13,7 +13,7 @@ const KIND = { intro: "Introduction", technical: "Technical", behavioural: "Beha
 export default function Interview() {
   const { user } = useAuth();
   const { interview_minutes, ai_enabled } = useConfig();
-  const [major, setMajor] = useState(user.major);
+  const [major, setMajor] = useState(user?.major || "CSE");
   const [role, setRole] = useState("");
   const [voice, setVoice] = useState(true);
   const [s, setS] = useState(null);        // session state from API

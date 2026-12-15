@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api, download } from "../api";
 import { useAuth } from "../auth";
 import { MAJORS } from "../config";
+import { cvFileError } from "../lib/validate";
 
 const PRIO = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 
@@ -30,7 +31,7 @@ function Gauge({ value }) {
 export default function CVJudge() {
   const { user } = useAuth();
   const [file, setFile] = useState(null);
-  const [major, setMajor] = useState(user.major);
+  const [major, setMajor] = useState(user?.major || "CSE");
   const [role, setRole] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -42,9 +43,11 @@ export default function CVJudge() {
 
   useEffect(() => { api("/api/cv/analyses/").then(setHistory).catch(() => {}); }, [res]);
 
+  const pick = (f) => { setFile(f); setErr(f ? cvFileError(f) : ""); };
   const submit = async (e) => {
     e.preventDefault();
-    if (!file) return setErr("Choose your CV first (PDF, DOCX or TXT).");
+    const bad = cvFileError(file);
+    if (bad) return setErr(bad);
     setBusy(true); setErr(""); setRes(null);
     const form = new FormData();
     form.append("file", file); form.append("major", major); form.append("target_role", role);
@@ -70,9 +73,11 @@ export default function CVJudge() {
 
         <form className="cv-form card" onSubmit={submit}>
           <div className={`drop ${drag ? "drag" : ""} ${file ? "has" : ""}`} onClick={() => inputRef.current.click()}
+               role="button" tabIndex={0} aria-label={file ? `CV chosen: ${file.name}. Press to change` : "Choose your CV file"}
+               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current.click(); } }}
                onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-               onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]); }}>
-            <input ref={inputRef} type="file" accept=".pdf,.docx,.txt" hidden onChange={(e) => setFile(e.target.files[0] || null)} />
+               onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); }}>
+            <input ref={inputRef} type="file" accept=".pdf,.docx,.txt" hidden onChange={(e) => pick(e.target.files[0] || null)} />
             {busy ? (
               <div className="scan"><div className="scan-page"><i /><i /><i /><i /><i /><b className="scan-line" /></div><p>Reading your CV like a recruiter…</p></div>
             ) : (
@@ -86,7 +91,7 @@ export default function CVJudge() {
           <div className="cv-side">
             <label className="field"><span>Your major</span><select value={major} onChange={(e) => setMajor(e.target.value)}>{MAJORS.map((m) => <option key={m}>{m}</option>)}</select></label>
             <label className="field"><span>Target role (optional)</span><input value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Junior Software Engineer" /></label>
-            {err && <p className="err">{err}</p>}
+            {err && <p className="err" role="alert">{err}</p>}
             <button className="btn btn-ink wide" disabled={busy}>{busy ? "Judging…" : "Judge my CV →"}</button>
             <p className="muted small">Your CV is private to your account.</p>
           </div>

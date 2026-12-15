@@ -9,7 +9,7 @@ import { confetti, mmss } from "../utils";
 export default function QuickTest() {
   const { user } = useAuth();
   const { quick_test: cfg } = useConfig();
-  const [major, setMajor] = useState(user.major);
+  const [major, setMajor] = useState(user?.major || "CSE");
   const [test, setTest] = useState(null);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState({});
