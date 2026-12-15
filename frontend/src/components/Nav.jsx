@@ -113,6 +113,17 @@ export default function Nav() {
           </Link>
         )}
         <div className={`menu ${open ? "open" : ""}`}>
+          {user && (
+            <div className="m-account">
+              <small>{t("Signed in as", "লগইন করা আছে")}</small>
+              <b>{user.full_name || user.email || user.phone}</b>
+              <div className="m-account-row">
+                <Link className="mi" to="/me"><Icon n="user" />{t("My profile", "আমার প্রোফাইল")}</Link>
+                {/* leave the members-only page first, or RequireAuth would bounce to /login */}
+                <button className="mi" onClick={async () => { nav("/"); await logout(); }}>{t("Sign out", "লগআউট")}</button>
+              </div>
+            </div>
+          )}
           <Link className="mi" to="/" onClick={() => setTrack("job")}><Icon n="home" />{t("Home", "হোম")}</Link>
           {user?.role === "admin" && <Link className="mi mi-dash" to="/admin-panel"><Icon n="shield" />{t("Admin dashboard", "অ্যাডমিন ড্যাশবোর্ড")}</Link>}
           {user?.role === "employer" && <Link className="mi mi-dash" to="/employer"><Icon n="bag" />{t("Employer panel · post jobs", "এমপ্লয়ার প্যানেল")}</Link>}
@@ -135,7 +146,6 @@ export default function Nav() {
           <Link className="mi" to="/certificates"><Icon n="cert" />{t("Certifications", "সার্টিফিকেট")}</Link>
           <Link className="mi" to="/stories"><Icon n="star" />{t("Success stories", "সাফল্যের গল্প")}</Link>
           <Link className="mi" to="/efficiency"><Icon n="shield" />{t("Efficiency Test · for employers", "এফিশিয়েন্সি টেস্ট")}</Link>
-          {user && <button className="mi" onClick={async () => { nav("/"); await logout(); }}><Icon n="user" />{t("Sign out", "লগআউট")}</button>}
           <div className="mfine">Help · Terms of Use · Privacy<br />Dhaka, Bangladesh<br />© 2026 সোনারহরিণ. All rights reserved.</div>
         </div>
       </div>
