@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
@@ -11,12 +11,12 @@ import Nav from "./components/Nav";
 import GenZLayer from "./components/GenZLayer";
 import Telemetry from "./components/Telemetry";
 import RequireAuth from "./components/RequireAuth";
-import SonarGuideBot from "./components/SonarGuideBot";
+const SonarGuideBot = lazy(() => import("./components/SonarGuideBot"));
 import { AnnouncementBar } from "./site";
 
 // Core routes eagerly loaded for instant initial render
 import Home from "./pages/Home";
-import Login from "./pages/Login";
+const Login = lazy(() => import("./pages/Login"));
 
 // Code-split lazy routes for ultra-fast (< 1s) initial load
 const Register = lazy(() => import("./pages/Register"));
@@ -93,6 +93,17 @@ function TrackSync() {
   return null;
 }
 
+/** Mounts its children once the browser is idle after the first paint (helpers that aren't needed to read the page). */
+function IdleMount({ children }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const go = () => setOn(true);
+    const id = typeof requestIdleCallback === "function" ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 2500);
+    return () => (typeof cancelIdleCallback === "function" ? cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+  return on ? children : null;
+}
+
 export default function App() {
   const { pathname } = useLocation();
   const exam = /^\/efficiency\/\d+/.test(pathname) || pathname.startsWith("/u/");
@@ -157,7 +168,7 @@ export default function App() {
         </ErrorBoundary>
       </main>
       {!exam && <Footer />}
-      {!exam && <SonarGuideBot />}
+      {!exam && <IdleMount><Suspense fallback={null}><SonarGuideBot /></Suspense></IdleMount>}
     </>
   );
 }
