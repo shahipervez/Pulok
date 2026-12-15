@@ -135,7 +135,7 @@ export default function Nav() {
           <Link className="mi" to="/certificates"><Icon n="cert" />{t("Certifications", "সার্টিফিকেট")}</Link>
           <Link className="mi" to="/stories"><Icon n="star" />{t("Success stories", "সাফল্যের গল্প")}</Link>
           <Link className="mi" to="/efficiency"><Icon n="shield" />{t("Efficiency Test · for employers", "এফিশিয়েন্সি টেস্ট")}</Link>
-          {user && <button className="mi" onClick={async () => { await logout(); nav("/"); }}><Icon n="user" />{t("Sign out", "লগআউট")}</button>}
+          {user && <button className="mi" onClick={async () => { nav("/"); await logout(); }}><Icon n="user" />{t("Sign out", "লগআউট")}</button>}
           <div className="mfine">Help · Terms of Use · Privacy<br />Dhaka, Bangladesh<br />© 2026 সোনারহরিণ. All rights reserved.</div>
         </div>
       </div>

@@ -1,0 +1,20 @@
+Rafi Ahmed
+Dhaka, Bangladesh | rafi.ahmed@example.test | 01712345678 | github.com/rafi-example
+
+SUMMARY
+Computer Science graduate who builds small, useful web apps with React and Django.
+
+EDUCATION
+BSc in Computer Science and Engineering, IUBAT, 2026. CGPA 3.52
+
+SKILLS
+Python, Django, React, JavaScript, SQL, Git, REST APIs, HTML, CSS
+
+PROJECTS
+Bus ticket app - built a React and Django app that lets students book campus bus seats.
+Bangla sentiment model - trained a small classifier on Bangla product reviews.
+
+EXPERIENCE
+Intern, Software Team, Example Tech Ltd, Jun 2025 - Aug 2025
+- Built REST endpoints in Django for an internal dashboard.
+- Wrote unit tests and fixed bugs reported by the QA team.

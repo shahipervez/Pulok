@@ -187,8 +187,10 @@ REFRESH_COOKIE = {
     "key": "sh_refresh",
     "path": "/api/auth/",
     "httponly": True,
-    "secure": True,
-    "samesite": "None",
+    # Secure + SameSite=None in production (https). Local development runs on http://localhost, where Safari/WebKit
+    # drops Secure cookies — there the cookie is first-party anyway (Vite proxies /api), so Lax without Secure is enough.
+    "secure": not DEBUG,
+    "samesite": "None" if not DEBUG else "Lax",
 }
 LOGIN_MAX_FAILS = 5          # per email + per IP …
 LOGIN_LOCK_MINUTES = 15      # … then locked for this long
