@@ -44,6 +44,9 @@ function Sec({ k, title, open, setOpen, children }) {
 }
 
 /** Page 2 · Portfolio website builder. Anyone can try it; publishing and downloading need an account. */
+/** The sandboxed iframe runs no scripts, so the SEO JSON-LD block would only log "blocked script" errors there. */
+const noLd = (html) => (html || "").replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
+
 export default function Portfolio() {
   const { user } = useAuth();
   const nav = useNavigate();
@@ -250,7 +253,7 @@ export default function Portfolio() {
             </span>
           </div>
           <div className={`pf-frame ${device}`}>
-            <iframe title="Portfolio preview" srcDoc={html} sandbox="allow-popups allow-popups-to-escape-sandbox" />
+            <iframe title="Portfolio preview" srcDoc={noLd(html)} sandbox="allow-popups allow-popups-to-escape-sandbox" />
           </div>
           <Scribble className="pf-note" text="Live preview — what you see is what gets published" arrow="up" />
         </div>
@@ -274,5 +277,5 @@ export function PublicSite() {
     <div className="page"><div className="wrap narrow"><h1 className="h2">This site isn't published.</h1>
       <p className="muted">The address may be wrong, or the owner hasn't made it public yet.</p><Link className="btn btn-ink" to="/portfolio">Make your own website →</Link></div></div>
   );
-  return <iframe className="site-full" title={`${slug} portfolio`} srcDoc={state.html} sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" />;
+  return <iframe className="site-full" title={`${slug} portfolio`} srcDoc={noLd(state.html)} sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation" />;
 }

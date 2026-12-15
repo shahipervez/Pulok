@@ -1,0 +1,28 @@
+/* MOBILE ERGONOMICS — phones only (≤ 760 px).
+   - form fields use 16 px text so iOS doesn't zoom the page when you tap them;
+   - everything you tap is at least 44 × 44 px (Apple / WCAG AAA guidance), without changing the desktop design. */
+@media (max-width: 760px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+
+  /* navbar + mobile drawer */
+  .nav .lang, .nav .menu-btn, .nav .signin { min-width: 44px; min-height: 44px; }
+  .mi { min-height: 46px; display: flex !important; align-items: center; }
+
+  /* footer link lists */
+  #footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  #footer summary { min-height: 44px; display: flex; align-items: center; }
+
+  /* buttons, chips, tabs, small selects */
+  main button:not(.go-gal):not(.iu-planet):not(.gal-orb):not(.go-core):not([class*="dot"]),
+  main a.btn, main .btn, main [role="button"], main select,
+  .fc-action-btn, .fc-role-chip, .chip, .tab, .ip-apply, .ip-cat-pill, .fc-job-btn-details, .why-tab-btn,
+  .ap-btn, .app-jotd-more, .lx-new, .fc-explore-all-link, .fc-quick-ext, .jc-direct {
+    min-height: 44px;
+  }
+  main button:not(.go-gal):not(.iu-planet):not(.gal-orb):not(.go-core):not([class*="dot"]),
+  main [role="button"] { min-width: 44px; }
+}
+@media (max-width: 760px) {
+  .fc-quick-ext { min-width: 44px; }
+  .go-gal { min-width: 44px; min-height: 44px; }
+}

@@ -171,7 +171,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle", "rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "user": "3000/hour", "anon": os.getenv("ANON_RATE", "1500/hour"),
-        "login": "10/min", "register": "8/hour", "ai": os.getenv("AI_RATE", "60/hour"), "upload": "40/hour", "password_reset": "8/hour",
+        "login": os.getenv("LOGIN_RATE", "10/min"), "register": os.getenv("REGISTER_RATE", "8/hour"), "ai": os.getenv("AI_RATE", "60/hour"), "upload": "40/hour", "password_reset": "8/hour",
     },
 }
 

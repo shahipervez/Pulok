@@ -21,6 +21,7 @@ import "./styles/refresh.css";
 import "./styles/genz.css";
 import "./styles/brand.css";
 import "./styles/showcase.css";
+import "./styles/mobile-a11y.css";
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
