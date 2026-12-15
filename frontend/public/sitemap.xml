@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://sonarhorin.vercel.app/</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/jobs</loc><changefreq>hourly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/internships</loc><changefreq>hourly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/programs</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/certificates</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/stories</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/portfolio</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/startup</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/assessments</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/learn</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/efficiency</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/jotd</loc><changefreq>hourly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/tools/cold-email</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/login</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://sonarhorin.vercel.app/register</loc><changefreq>weekly</changefreq></url>
+</urlset>

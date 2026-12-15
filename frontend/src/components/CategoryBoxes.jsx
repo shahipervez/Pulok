@@ -361,6 +361,7 @@ export default function CategoryBoxes({
             <div className="cat-boxes-switch" role="tablist">
               <button
                 type="button"
+                role="tab" aria-selected={kind === "job"}
                 className={`cat-boxes-switch-btn ${kind === "job" ? "active" : ""}`}
                 onClick={() => onSwitch("job")}
               >
@@ -368,6 +369,7 @@ export default function CategoryBoxes({
               </button>
               <button
                 type="button"
+                role="tab" aria-selected={kind === "internship"}
                 className={`cat-boxes-switch-btn ${kind === "internship" ? "active" : ""}`}
                 onClick={() => onSwitch("internship")}
               >

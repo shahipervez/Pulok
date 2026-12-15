@@ -137,7 +137,7 @@ export default function EntryGate({ onDone }) {
       className={`gate ex8-dynamic-gate ${picked ? "leaving" : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="ex8-headline"
+      aria-label={L ? "সোনারহরিণ — কী খুঁজছ বেছে নাও" : "Sonarhorin — choose what you're looking for"}
     >
       {/* Dual Video Backdrop: Girl pulls curtain on right, Story plays on left */}
       <div className="ex8-video-backdrop" aria-hidden="true">

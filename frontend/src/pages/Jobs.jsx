@@ -371,6 +371,7 @@ function JobsBoard() {
           {/* Category Dropdown (Replaces All Majors) */}
           <select
             className="inp"
+            aria-label={L ? "ক্যাটাগরি" : "Category"}
             value={activeJobCat || ""}
             onChange={(e) => {
               const catId = e.target.value;
@@ -396,6 +397,7 @@ function JobsBoard() {
           {/* Dynamic Role / Sub-category Dropdown */}
           <select
             className="inp"
+            aria-label={L ? "পদ" : "Role"}
             value={activeSubCat || "any"}
             onChange={(e) => {
               const subId = e.target.value;
@@ -438,6 +440,7 @@ function JobsBoard() {
           {/* Employment Type Dropdown (Full-time, Internship, Trainee) */}
           <select
             className="inp"
+            aria-label={L ? "জবের ধরন" : "Job type"}
             value={f.type}
             onChange={(e) => setF({ ...f, type: e.target.value })}
           >
@@ -494,6 +497,7 @@ function JobsBoard() {
           )}
         </p>
 
+        <h2 className="sr-only">{L ? "জবের তালিকা" : "Job results"}</h2>
         {elsewhereQ && <Elsewhere q={elsewhereQ} L={L} govt={f.cat === "govt"} />}
 
         {groups ? (
@@ -509,6 +513,7 @@ function JobsBoard() {
           ))
         ) : (
           <div className="job-grid">
+            {!data && Array.from({ length: 6 }, (_, k) => <div key={k} className="jc2 jc2-skel skel" aria-hidden="true" />)}
             {data?.jobs.map((j) => (
               <JobCard key={j.id} j={j} L={L} />
             ))}

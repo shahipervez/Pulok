@@ -1,19 +1,20 @@
-import { useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
+import LazySection from "../components/LazySection";
 import { useNavigate } from "react-router-dom";
 import { getTrack, hasChosenTrack, useTrack } from "../track";
 import { useLang } from "../i18n";
 import EntryGate from "../landing/EntryGate";
 import FeaturedCompanies from "../components/FeaturedCompanies";
-import Experience from "../landing/Experience";
+const Experience = lazy(() => import("../landing/Experience"));
 import Hero from "../landing/Hero";
-import Painter from "../landing/Painter";
-import Playlist from "../landing/Playlist";
+const Painter = lazy(() => import("../landing/Painter"));
+const Playlist = lazy(() => import("../landing/Playlist"));
 import Popups from "../landing/Popups";
-import Roadmap from "../landing/Roadmap";
-import Services from "../landing/Services";
-import StoryAnimation from "../landing/StoryAnimation";
-import SuccessStories from "../landing/SuccessStories";
-import Tutorial from "../landing/Tutorial";
+const Roadmap = lazy(() => import("../landing/Roadmap"));
+const Services = lazy(() => import("../landing/Services"));
+const StoryAnimation = lazy(() => import("../landing/StoryAnimation"));
+const SuccessStories = lazy(() => import("../landing/SuccessStories"));
+const Tutorial = lazy(() => import("../landing/Tutorial"));
 
 /**
  * Page 1. First visit → “তুমি কেন এসেছো?” (Job / Internship / Startup). Everything below then follows that choice:
@@ -103,16 +104,22 @@ export default function Home() {
         </button>
       )}
       {!gate && <Popups />}
-      <FeaturedCompanies />
-      {/* Job Galaxy now lives in the "Find a Job" hero background (JobStarSky) */}
-      <Tutorial />
-      <Services />
-      <StoryAnimation />
-      <Roadmap />
-      <Playlist />
-      {track !== "startup" && <Experience />}
-      <Painter />
-      <SuccessStories />
+      {/* Behind the full-screen entry gate nothing below the hero is visible: don't run it yet. Below the fold, each
+          section loads (code + data + animation) only as the visitor scrolls near it. */}
+      {!gate && (
+        <>
+          <LazySection minHeight={900} margin="400px"><FeaturedCompanies /></LazySection>
+          {/* Job Galaxy now lives in the "Find a Job" hero background (JobStarSky) */}
+          <LazySection><Tutorial /></LazySection>
+          <LazySection><Services /></LazySection>
+          <LazySection minHeight={900}><StoryAnimation /></LazySection>
+          <LazySection><Roadmap /></LazySection>
+          <LazySection><Playlist /></LazySection>
+          {track !== "startup" && <LazySection><Experience /></LazySection>}
+          <LazySection><Painter /></LazySection>
+          <LazySection><SuccessStories /></LazySection>
+        </>
+      )}
     </>
   );
 }

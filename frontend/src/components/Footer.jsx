@@ -11,7 +11,7 @@ export default function Footer() {
         <small>{t("Built for freshers. Made in Bangladesh.", "ফ্রেশারদের জন্য, বাংলাদেশে তৈরি।")}</small>
       </div>
       <div className="search">
-        <h6>{t("Start your search", "খোঁজা শুরু করো")}</h6>
+        <h2 className="f-h">{t("Start your search", "খোঁজা শুরু করো")}</h2>
         <details><summary>{t("Get job-ready", "চাকরির প্রস্তুতি")}</summary><ul>
           <li><Link to="/cv">{t("Judge my CV", "সিভি চেক")}</Link></li><li><Link to="/quick-test">{t("Quick Test", "কুইক টেস্ট")}</Link></li>
           <li><Link to="/interview">{t("AI Interview", "এআই ইন্টারভিউ")}</Link></li><li><Link to="/efficiency">{t("Efficiency Test", "এফিশিয়েন্সি টেস্ট")}</Link></li>

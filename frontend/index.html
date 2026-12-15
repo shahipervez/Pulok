@@ -10,7 +10,15 @@
   <link rel="apple-touch-icon" href="/logo-gold.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Galada&family=Comic+Neue:wght@700&display=swap" rel="stylesheet" />
+  <!-- Latin display fonts load without blocking the first paint (Bangla fonts are bundled via @fontsource, font-display: swap) -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Comic+Neue:wght@700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Comic+Neue:wght@700&display=swap" /></noscript>
+  <meta name="theme-color" content="#14121D" />
+  <link rel="canonical" href="https://sonarhorin.vercel.app/" />
+  <meta property="og:title" content="সোনারহরিণ — First Jobs for Freshers in Bangladesh" />
+  <meta property="og:description" content="Bangladesh's job platform only for freshers: fresher jobs, CV judging, an AI interviewer and certificates." />
+  <meta property="og:image" content="https://sonarhorin.vercel.app/logo-gold.png" />
+  <meta property="og:type" content="website" />
 </head>
 <body>
   <div id="root"></div>
