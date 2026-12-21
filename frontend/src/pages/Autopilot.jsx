@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { confetti, toast } from "../utils";
+import { FlightPlan, Insights, OrbitMap } from "../components/autopilot/FlightDeck";
 import HoleCore from "../components/autopilot/HoleCore";
 import "../styles/autopilot.css";
 
@@ -11,6 +12,7 @@ import "../styles/autopilot.css";
  * AUTOPILOT — inside the black hole. The job search on autopilot, free.
  *   setup      a few quick answers (roles, field, city, pay floor, voice) with a live count of roles that fit
  *   today      every morning's drop: roles that fit, why they fit, who to write to and a short email in your voice
+ *              plus a flight plan that ticks itself, a map of today's roles, and all emails written in one go
  *   pipeline   saved → emailed → replied → interview → offer
  *   follow-ups nudges 3, 5 and 7 days after you send; off as soon as they reply
  *   my page    the page your emails link to — and who opened it
@@ -211,7 +213,10 @@ function Dash({ L, opts, pilot, setPilot }) {
   const [follow, setFollow] = useState([]);
   const [all, setAll] = useState(null);
   const [open, setOpen] = useState(null);
+  const [plan, setPlan] = useState(null);
+  const [queue, setQueue] = useState([]); // roles to write to, one after the other
   const loadStats = useCallback(() => {
+    api("/api/autopilot/plan/").then(setPlan).catch(() => {});
     api("/api/autopilot/stats/").then(setStats).catch(() => {});
     api("/api/autopilot/followups/").then(setFollow).catch(() => {});
   }, []);
@@ -240,6 +245,19 @@ function Dash({ L, opts, pilot, setPilot }) {
     try { const r = await api("/api/autopilot/drop/", { method: "POST" }); toast(r.made ? (L ? `${bnNum(r.made)}টা নতুন জব` : `${r.made} new role${r.made > 1 ? "s" : ""}`) : (L ? "এই মুহূর্তে নতুন কিছু নেই" : "Nothing new right now")); loadDrop(); }
     catch (e) { toast(e.message); }
   };
+  /** Write every email of today at once, then go through them one by one. Each is still read and sent by the person. */
+  const startQueue = async () => {
+    try {
+      const { queue: ids } = await api("/api/autopilot/prepare/", { method: "POST" });
+      const d = await api("/api/autopilot/drop/");
+      setDrop(d);
+      const list = ids.map((id) => d.matches.find((m) => m.id === id)).filter(Boolean);
+      if (!list.length) { const m = plan?.steps?.find((x) => x.k === "apply" && x.match); if (m) setOpen(await api(`/api/autopilot/matches/${m.match}/`)); return; }
+      setQueue(list.slice(1)); setOpen(list[0]);
+    } catch (e) { toast(e.message); }
+  };
+  const next = () => { setOpen(queue[0] || null); setQueue(queue.slice(1)); };
+  const shut = () => { setOpen(null); setQueue([]); };
   const goal = stats ? Math.min(1, stats.sent_week / stats.goal_week) : 0;
   const nf = follow.filter((f) => f.overdue || f.today).length;
 
@@ -289,6 +307,10 @@ function Dash({ L, opts, pilot, setPilot }) {
 
       {tab === "today" && (
         <section>
+          <div className="fd-grid">
+            <FlightPlan L={L} plan={plan} onApply={startQueue} onFollow={() => go("follow")} />
+            {drop?.matches?.length > 1 && <OrbitMap L={L} matches={drop.matches} onOpen={setOpen} />}
+          </div>
           {!drop ? <><div className="ap-skel" /><div className="ap-skel" /></> : drop.matches.length === 0 ? (
             <div className="ap-empty"><b>🌌</b><p>{L ? "আজ নতুন মিল পাওয়া যায়নি। আরও পদ বা শহর যোগ করো, অথবা আবার দেখো।" : "No new fits yet today. Add a few roles or cities, or look again."}</p>
               <div className="ap-row"><button type="button" className="ap-btn" onClick={refresh}>{L ? "আবার দেখো" : "Look again"}</button>
@@ -296,18 +318,19 @@ function Dash({ L, opts, pilot, setPilot }) {
           ) : (
             <>
               <div className="ap-bar"><p>{L ? `আজ ${bnNum(drop.matches.length)}টা জব তোমার জন্য বাছা হয়েছে` : `${drop.matches.length} roles picked for you today`}</p>
-                <button type="button" className="ap-btn ghost sm" onClick={refresh}>↻ {L ? "আবার দেখো" : "Look again"}</button></div>
+                <div className="ap-row"><button type="button" className="ap-btn sm" onClick={startQueue}>✍️ {L ? "সব ইমেইল লিখে দাও" : "Write all the emails"}</button>
+                  <button type="button" className="ap-btn ghost sm" onClick={refresh}>↻ {L ? "আবার দেখো" : "Look again"}</button></div></div>
               <div className="ap-list">{drop.matches.map((m, i) => <MatchCard key={m.id} L={L} m={m} i={i} onChange={upd} onOpen={() => setOpen(m)} />)}</div>
             </>
           )}
         </section>
       )}
-      {tab === "pipeline" && <Pipeline L={L} all={all} onOpen={setOpen} onChange={upd} />}
+      {tab === "pipeline" && <><Insights L={L} plan={plan} /><Pipeline L={L} all={all} onOpen={setOpen} onChange={upd} /></>}
       {tab === "follow" && <Followups L={L} items={follow} reload={loadStats} />}
       {tab === "page" && <MyPage L={L} pilot={pilot} />}
       {tab === "settings" && <Settings L={L} opts={opts} pilot={pilot} onSaved={(p) => { setPilot(p); loadDrop(); }} />}
 
-      {open && createPortal(<div className="ap-page ap-portal"><Drawer L={L} m={open} onClose={() => setOpen(null)} onChange={upd} /></div>, document.body)}
+      {open && createPortal(<div className="ap-page ap-portal"><Drawer key={open.id} L={L} m={open} onClose={shut} onChange={upd} left={queue.length} onNext={queue.length ? next : null} /></div>, document.body)}
     </div>
   );
 }
@@ -351,6 +374,8 @@ function MatchCard({ L, m, i, onChange, onOpen }) {
         {st === "new" && <button type="button" className="ap-btn sm ghost" disabled={busy} onClick={() => set("saved")}>☆ {L ? "রাখো" : "Save"}</button>}
         {(st === "new" || st === "saved") && <button type="button" className="ap-btn sm ghost" disabled={busy} onClick={() => set("skipped")}>{L ? "বাদ দাও" : "Skip"}</button>}
         {st === "skipped" && <button type="button" className="ap-btn sm ghost" disabled={busy} onClick={() => set("new")}>↺ {L ? "ফিরিয়ে আনো" : "Undo"}</button>}
+        {st !== "skipped" && <Link className="ap-btn sm ghost" to={`/studio?job=${m.job.id}`}>📄 {L ? "সিভি সাজাও" : "Tailor CV"}</Link>}
+        {st !== "skipped" && <Link className="ap-btn sm ghost" to={`/interview/live?job=${m.job.id}`}>🎙 {L ? "প্র্যাকটিস" : "Practise"}</Link>}
         {st !== "new" && st !== "skipped" && <span className={`ap-st st-${st}`}>{STATUS_TXT[st]?.[L ? 1 : 0]}</span>}
         {m.pitch?.opens > 0 && <span className="ap-opened">👀 {L ? "পেজ খুলেছে" : "Opened your page"}</span>}
       </div>
@@ -362,7 +387,7 @@ const STATUS_TXT = { new: ["New", "নতুন"], saved: ["Saved", "রাখ�
   interview: ["Interview", "ইন্টারভিউ"], offer: ["Offer 🎉", "অফার 🎉"], closed: ["Closed", "বন্ধ"] };
 
 /* ---------------------------------------------------------------- the email drawer */
-function Drawer({ L, m: m0, onClose, onChange }) {
+function Drawer({ L, m: m0, onClose, onChange, left = 0, onNext }) {
   const [m, setM] = useState(m0);
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState("");
@@ -452,6 +477,7 @@ function Drawer({ L, m: m0, onClose, onChange }) {
             )}
           </>
         )}
+        {d && onNext && <div className="ap-next"><span>{L ? `আরও ${bnNum(left)}টা ইমেইল তৈরি আছে` : `${left} more ready to read`}</span><button type="button" className="ap-btn sm gold" onClick={onNext}>{L ? "পরেরটা" : isSent ? "Next role" : "Skip to next"} →</button></div>}
       </aside>
     </div>
   );

@@ -7,6 +7,8 @@ urlpatterns = [
     path("pilot/", views.PilotView.as_view()),
     path("preview/", views.Preview.as_view()),
     path("drop/", views.Drop.as_view()),
+    path("plan/", views.Plan.as_view()),
+    path("prepare/", views.Prepare.as_view()),
     path("matches/", views.Matches.as_view()),
     path("matches/<int:pk>/", views.MatchDetail.as_view()),
     path("matches/<int:pk>/pitch/", views.PitchView.as_view()),

@@ -5,6 +5,7 @@ from django.core.mail import send_mail
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -265,6 +266,72 @@ class Stats(APIView):
                          "opened": sent.filter(opens__gt=0).count(), "heard": heard,
                          "reply_rate": round(100 * heard / total_sent) if total_sent else 0,
                          "unseen_opens": p.opens.filter(seen=False).count()})
+
+
+APPLY_GOAL = 3  # emails a day that people actually keep up
+
+
+class Plan(APIView):
+    """Today's flight plan: the few things worth doing now, ticked off from what really happened today, plus the funnel
+    and the skills that would open the most of the person's own matches."""
+
+    def get(self, request):
+        from collections import Counter
+
+        from apps.career.models import TailoredResume
+        from apps.interviews.models import LiveInterview
+        p = _mine(request)
+        today = timezone.localdate()
+        start = timezone.make_aware(dt.datetime.combine(today, dt.time()))
+        ms = list(p.matches.select_related("job__company", "pitch").order_by("-drop_date", "-score")[:300])
+        brief = lambda m: {"match": m.id, "job": m.job_id, "title": m.job.title, "company": m.job.company.name} if m else {}
+        waiting = [m for m in ms if m.status in ("new", "saved") and not m.caution and m.job.is_active]
+        best = next(iter(sorted((m for m in waiting if m.drop_date == today), key=lambda m: -m.score)), waiting[0] if waiting else None)
+        pitches = [m.pitch for m in ms if hasattr(m, "pitch") and m.pitch.sent_at]
+        sent_today = sum(1 for pt in pitches if pt.sent_at >= start)
+        steps = []
+        if best or sent_today:
+            steps.append({"k": "apply", "n": min(sent_today, APPLY_GOAL), "goal": APPLY_GOAL, "done": sent_today >= APPLY_GOAL, **brief(best)})
+        due = handled = 0
+        for pt in pitches:
+            for f in pt.followups:
+                if f.get("sent_at"):
+                    handled += (parse_datetime(f["sent_at"]) or start) >= start
+                elif pt.reminders and f["due"] <= today.isoformat():
+                    due += 1
+                    break
+        if due or handled:
+            steps.append({"k": "follow", "n": handled, "goal": handled + due, "done": due == 0})
+        soon = next((m for m in ms if m.status == "interview"), None)
+        target = soon or best
+        if target:
+            steps.append({"k": "tailor", "done": TailoredResume.objects.filter(user=request.user, created_at__gte=start).exists(), **brief(best or soon)})
+            steps.append({"k": "practise", "soon": bool(soon), **brief(target),
+                          "done": LiveInterview.objects.filter(user=request.user, status="done", finished_at__gte=start).exists()})
+        by = Counter(m.status for m in ms)
+        heard, iv, offer = by["replied"] + by["interview"] + by["offer"], by["interview"] + by["offer"], by["offer"]
+        gaps = Counter(g for m in ms if m.status != "skipped" for g in m.gaps)
+        return Response({
+            "date": today, "steps": steps,
+            "funnel": [["found", len(ms)], ["sent", len(pitches)], ["opened", sum(1 for pt in pitches if pt.opens)],
+                       ["heard", heard], ["interview", iv], ["offer", offer]],
+            "gaps": [{"name": g, "jobs": n} for g, n in gaps.most_common(6)], "gap_pool": len(ms),
+        })
+
+
+class Prepare(APIView):
+    """POST → write the email for every waiting role of today at once. Nothing is sent: the person reads and sends each one."""
+
+    def post(self, request):
+        p = _mine(request)
+        qs = p.matches.filter(drop_date=timezone.localdate(), status__in=("new", "saved"), caution="").select_related("job__company", "pilot__user")
+        made = 0
+        for m in qs[:25]:
+            if not hasattr(m, "pitch"):
+                S.draft_pitch(m)
+                made += 1
+        rows = p.matches.filter(drop_date=timezone.localdate(), status__in=("new", "saved"), caution="").select_related("job__company", "pitch")
+        return Response({"made": made, "queue": [m.id for m in sorted(rows, key=lambda m: (not (hasattr(m, "pitch") and m.pitch.to_email), -m.score))]})
 
 
 class Opens(APIView):

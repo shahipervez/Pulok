@@ -53,6 +53,34 @@ class AutopilotTests(TestCase):
         self.assertNotIn(self.j4.id, ids)   # too old
         self.assertTrue(Match.objects.get(job=self.scam).caution)  # flagged, not hidden
 
+    def test_flight_plan_ticks_what_really_happened(self):
+        self.setup_pilot()
+        plan = self.c.get("/api/autopilot/plan/").json()
+        steps = {s["k"]: s for s in plan["steps"]}
+        self.assertEqual((steps["apply"]["n"], steps["apply"]["done"], steps["apply"]["job"]), (0, False, self.j1.id))  # never the scam
+        self.assertFalse(steps["tailor"]["done"])
+        self.assertNotIn("follow", steps)
+        q = self.c.post("/api/autopilot/prepare/").json()["queue"]
+        self.assertNotIn(Match.objects.get(job=self.scam).id, q)
+        m = Match.objects.get(job=self.j1)
+        self.assertEqual(q[0], m.id)
+        self.c.post(f"/api/autopilot/matches/{m.id}/sent/")
+        pt = Match.objects.get(pk=m.id).pitch
+        pt.followups[0]["due"] = (timezone.localdate() - dt.timedelta(days=1)).isoformat()
+        pt.save()
+        plan = self.c.get("/api/autopilot/plan/").json()
+        steps = {s["k"]: s for s in plan["steps"]}
+        self.assertEqual(steps["apply"]["n"], 1)
+        self.assertEqual((steps["follow"]["goal"], steps["follow"]["done"]), (1, False))
+        self.assertEqual(dict(plan["funnel"])["sent"], 1)
+        self.c.post(f"/api/autopilot/matches/{m.id}/followups/{pt.followups[0]['day']}/sent/")
+        steps = {s["k"]: s for s in self.c.get("/api/autopilot/plan/").json()["steps"]}
+        self.assertTrue(steps["follow"]["done"])
+
+    def test_plan_is_private(self):
+        self.assertEqual(APIClient().get("/api/autopilot/plan/").status_code, 401)
+        self.assertEqual(self.c.get("/api/autopilot/plan/").status_code, 404)  # no autopilot set up yet
+
     def test_email_is_true_and_short(self):
         self.setup_pilot(pitch="I built a bus-ticket app used by my campus.")
         m = Match.objects.get(job=self.j1)
