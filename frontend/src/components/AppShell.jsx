@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 import { useT } from "../i18n";
 import "../styles/app-shell.css";
+import "../styles/dark-nav.css";
 
 /**
  * The phone app: a bottom tab bar (phones only) and an "install" card.

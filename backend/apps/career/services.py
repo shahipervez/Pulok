@@ -278,6 +278,9 @@ def build_profile(text: str):
 
 
 # --------------------------------------------------------------------------- job → keywords
+NOT_SKILLS = set("cv hr md ceo cto coo cfo ltd pvt inc ne bd bdt tk am pm asap eoe usa uk gmt dhaka job jd id nid tbd n/a and/or he/she his/her faq dae".split())
+
+
 def job_keywords(job_text: str, limit: int = 24):
     low = _norm(job_text)
     counts = Counter()
@@ -295,7 +298,7 @@ def job_keywords(job_text: str, limit: int = 24):
                 counts[term] += boost - 1
         for tok in re.findall(r"\b[A-Z][A-Za-z0-9.+#/-]{1,20}\b", line):  # acronyms / product names
             t = tok.lower().strip(".")
-            if (tok.isupper() and 2 <= len(tok) <= 6 or re.search(r"[.+#/]|\d", tok)) and t not in STOP and not t.isdigit():
+            if (tok.isupper() and 2 <= len(tok) <= 6 or re.search(r"[a-z][.+#/]|\+\+|[a-z]\d$", tok)) and t not in STOP and t not in NOT_SKILLS:
                 counts[t] += 1
     ranked = [t for t, _ in counts.most_common()]
     multi = [t for t in ranked if " " in t]

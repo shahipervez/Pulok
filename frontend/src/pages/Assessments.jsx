@@ -146,7 +146,7 @@ export function AssessmentTake() {
         <span className="as-emoji sm">{t.emoji}</span><b>{t.track_name}</b>
         <div className="as-dots">{t.questions.map((x, k) => (
           <button key={x.id} type="button" aria-label={`${L ? "প্রশ্ন" : "Question"} ${k + 1}`} onClick={() => { setReview(false); setI(k); }}
-            className={`${k === i && !review ? "on" : ""} ${ans[x.id] != null ? "done" : ""}`} />))}</div>
+            className={`as-dot ${k === i && !review ? "on" : ""} ${ans[x.id] != null ? "done" : ""}`} />))}</div>
         <span className={`as-timer ${left < 60 ? "low" : ""}`}>⏱ {mm}</span>
       </header>
       {t.voice && (

@@ -38,12 +38,15 @@ VERB_FOR = [  # weak opening → stronger, truthful verb (meaning kept)
 
 
 # --------------------------------------------------------------------------- reading the job
+ABOUT = re.compile(r"^(about (the |our |us\b|[A-Z])|who we are|we are on a mission|our (mission|vision|story)|company (overview|profile)|(our|the) company\b|(?!you)[\w.&-]{2,30} (works closely|was founded|has been|aims to|provides|offers|believes)\b|[\w .&-]{2,40} is (an?|the) .{0,60}(company|business|firm|organi[sz]ation|platform|start-?up|group)\b)", re.I)
 def requirement_lines(job_text: str, limit: int = 14):
     """The job's individual asks — bullet lines first, else sentences — without headings and fluff."""
     lines = []
     for raw in (job_text or "").splitlines():
         s = BULLET.sub("", raw).strip(" -•\t")
         if not s or len(s) < 8 or re.fullmatch(r"[A-Z &/]+:?", s) or s.endswith(":"):
+            continue
+        if ABOUT.match(s) or len(s) > 260:  # the company introducing itself, not an ask
             continue
         lines.extend(x.strip() for x in re.split(r"(?<=[.;])\s+(?=[A-Z])", s) if len(x.strip()) >= 8)
     seen, out = set(), []

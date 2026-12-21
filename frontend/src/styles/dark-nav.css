@@ -1,0 +1,15 @@
+/* On the dark pages the bar on top is dark glass too, instead of a grey strip */
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid{background:rgba(10,8,20,.62);color:#F6F1E7}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .nav-links{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);box-shadow:none}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .nav-links>a:hover{background:rgba(255,255,255,.12)}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .nav-links>a.active{background:#F6F1E7;color:#12101C}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .nav-search{background:rgba(255,255,255,.08)}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .nav-search input{color:inherit}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .lang,
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .menu-btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#F6F1E7}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .signin{background:rgba(255,255,255,.12)}
+body:has(.ap-page,.as-page,.lv-page,.cx-page) .nav.solid .brand .word{background-image:linear-gradient(100deg,#FFE7A3,#FFC23D 45%,#F59E0B 75%,#FFE7A3)}
+/* an interview or a test fills the screen: no footer peeking in */
+body.in-call #footer,body:has(.as-page.take) #footer{display:none}
+body.in-call .lv-page,.as-page.take{min-height:100svh}
+@media (max-width:760px){.ap-tabs button{flex:0 0 auto}}
