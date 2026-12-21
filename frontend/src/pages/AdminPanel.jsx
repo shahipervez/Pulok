@@ -26,7 +26,7 @@ export default function AdminPanel() {
       <div className="cs-wrap">
         <header className="cs-top">
           <div><p className="cs-k">Sonarhorin</p><h1 className="cs-h">Admin dashboard</h1></div>
-          <a className="btn btn-out sm" href={import.meta.env.VITE_DJANGO_ADMIN_URL || "https://sonarhorin-backend.fly.dev/admin/"} target="_blank" rel="noopener noreferrer">Advanced (Django admin) ↗</a>
+          <a className="btn btn-out sm" href={import.meta.env.VITE_DJANGO_ADMIN_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000/admin/" : "/admin/")} target="_blank" rel="noopener noreferrer">Advanced (Django admin) ↗</a>
         </header>
         <nav className="cs-tabs" role="tablist">
           {[["overview", "Overview"], ["activity", <>Activity <i className="mo-dot" aria-hidden="true" /></>], ["traffic", "Traffic & errors"], ["code", "Code changes"], ["review", "Review queue"], ["users", "Users"], ["cvs", "CVs"], ["settings", "Site settings"], ["imports", "Job imports"]].map(([k, l]) => (
