@@ -33,7 +33,8 @@ def public_config(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
-    return Response({"ok": True})
+    from .mail import can_send
+    return Response({"ok": True, "email": can_send()})
 
 
 class Voice(APIView):
