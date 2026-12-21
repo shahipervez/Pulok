@@ -159,6 +159,28 @@ class MeView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
+class AddEmailView(APIView):
+    """POST {email} — someone who signed up with a phone number adds their address, to get application emails."""
+
+    def post(self, request):
+        from django.core.exceptions import ValidationError as BadValue
+        from django.core.validators import validate_email
+
+        from apps.core.mail import real_email
+        u, email = request.user, str(request.data.get("email", "")).strip().lower()[:254]
+        if real_email(u):
+            return Response({"detail": "Your account already has an email."}, status=400)
+        try:
+            validate_email(email)
+        except BadValue:
+            return Response({"detail": "Enter a valid email address."}, status=400)
+        if type(u).objects.filter(email__iexact=email).exists():
+            return Response({"detail": "Another account already uses this email."}, status=400)
+        u.email = email
+        u.save(update_fields=["email"])
+        return Response(UserSerializer(u).data)
+
+
 # ------------------------------------------------------------------ CV → profile auto-fill
 from rest_framework.throttling import AnonRateThrottle  # noqa: E402
 from rest_framework.views import APIView  # noqa: E402

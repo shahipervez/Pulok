@@ -14,13 +14,15 @@ Auto-apply only uses partner + email, respects a daily cap and never applies twi
 """
 import logging
 import re
+from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.core.mail import can_send, real_email
 from apps.cv.models import CVAnalysis
 
 from .models import AutoApplySettings, Job, JobApplication
@@ -53,7 +55,7 @@ def cv_gate(user):
 def apply_packet(user, job):
     """Everything a candidate needs to paste into a company portal."""
     return {
-        "full_name": user.full_name, "email": user.email, "phone": user.phone, "university": user.university,
+        "full_name": user.full_name, "email": real_email(user), "phone": user.phone, "university": user.university,
         "major": user.get_major_display(), "graduation_year": user.graduation_year,
         "cgpa": str(user.cgpa) if user.cgpa is not None else "", "linkedin": user.linkedin, "github": user.github,
         "skills": user.skills, "apply_url": job.best_apply_url,
@@ -94,7 +96,7 @@ def autofill_packet(app):
     return {
         "application_id": app.id, "job": job.title, "company": job.company.name, "apply_url": job.best_apply_url,
         "fields": {
-            "full_name": user.full_name, "first_name": first, "last_name": last, "email": user.email,
+            "full_name": user.full_name, "first_name": first, "last_name": last, "email": real_email(user),
             "phone": user.phone, "linkedin": user.linkedin,
             "github": user.github, "website": site, "university": user.university, "major": user.get_major_display(),
             "graduation_year": str(user.graduation_year or ""), "cgpa": str(user.cgpa) if user.cgpa is not None else "",
@@ -190,20 +192,40 @@ def cover_letter(user, job, note=""):
         body.append(note.strip())
     lines = [rnd.choice(["Dear Hiring Team,", "Dear Hiring Manager,", f"Dear {job.company.name} Team,"]), "",
              " ".join(body[:2]), *body[2:], rnd.choice(_CLOSE), "", rnd.choice(_SIGN), user.full_name,
-             " · ".join(x for x in [user.phone, user.email, user.linkedin] if x)]
+             " · ".join(x for x in [user.phone, real_email(user), user.linkedin] if x)]
     return "\n".join(lines)
 
 
+EMAILS_PER_DAY = 40  # per person: keeps the site's address out of spam lists
+
+
 def _send_email(app, user, job, cv):
-    subject = f"Application: {job.title} — {user.full_name} (via Sonarhorin)"
-    msg = EmailMessage(subject, app.cover_letter, settings.DEFAULT_FROM_EMAIL, [job.inbox], reply_to=[user.email],
-                       headers={"X-Sonarhorin-Application": str(app.id)})
-    if cv and cv.file:
+    from email.utils import formataddr, parseaddr
+
+    from . import track
+    name = " ".join((user.full_name or "").split()) or "Applicant"
+    mine = real_email(user)
+    url = track.link(app)
+    foot = (f"Sent through Sonarhorin for {name}. " + ("Reply to this email to reach them directly." if mine else f"Reach them by phone: {user.phone}.")
+            + " The applicant is told when this application is opened.")
+    msg = EmailMultiAlternatives(
+        f"Application: {' '.join(job.title.split())} — {name}", f"{app.cover_letter}\n\nView the application and CV: {url}\n\n--\n{foot}",
+        formataddr((f"{name} via Sonarhorin", parseaddr(settings.DEFAULT_FROM_EMAIL)[1])), [job.inbox], reply_to=[mine] if mine else None,
+        headers={"X-Sonarhorin-Application": str(app.id)})
+    msg.attach_alternative(track.page(app.cover_letter.split("\n\n") if "\n\n" in app.cover_letter else [app.cover_letter],
+                                      ("View application and CV", url), foot,
+                                      f"{settings.SITE_URL}/api/jobs/shared/{track.token(app)}/open.gif"), "text/html")
+    try:
+        cv.file.open("rb")
+        data = cv.file.read()
+    except (OSError, ValueError) as exc:
+        raise ApplyError("Your CV file is missing. Upload it again in CV Studio, then try again.") from exc
+    finally:
         try:
-            cv.file.open("rb")
-            msg.attach(cv.original_name, cv.file.read())
-        finally:
             cv.file.close()
+        except (OSError, ValueError):
+            pass
+    msg.attach(" ".join((cv.original_name or "CV.pdf").split()), data)
     msg.send(fail_silently=False)
 
 
@@ -211,11 +233,45 @@ class ApplyError(Exception):
     pass
 
 
+def deliver(app):
+    """Send a saved application through its channel, then email the applicant that it went out."""
+    from . import track
+    user, job = app.user, app.job
+    app.error = ""
+    if app.channel == "email":
+        try:
+            if not can_send():
+                raise ApplyError("Email sending is not set up on this site yet. Your application is saved; try again later.")
+            _send_email(app, user, job, app.cv)
+            app.status, app.sent_at = "sent", timezone.now()
+        except ApplyError as exc:
+            app.status, app.error = "failed", str(exc)
+        except Exception as exc:  # noqa: BLE001 — mail server down, bad address…
+            log.warning("email apply failed for application %s: %r", app.pk, exc)
+            app.status, app.error = "failed", "The email could not be sent. Your application is saved; please try again."
+    elif app.channel == "partner":
+        app.status, app.sent_at = "submitted", timezone.now()
+    elif app.channel == "ats":
+        from .ats import submit_application
+        try:
+            submit_application(job, user, app.cv, app.cover_letter)
+            app.status, app.sent_at = "submitted", timezone.now()
+        except Exception as exc:  # key revoked, required custom question, ATS down…
+            log.warning("ATS apply failed for job %s: %s", job.id, exc)
+            app.status, app.error = "needs_action", f"Couldn't submit automatically — finish on the company page. ({str(exc)[:200]})"
+    app.save(update_fields=["status", "sent_at", "error"])
+    if app.status in ("sent", "submitted"):
+        track.confirm(app)
+    return app
+
+
 def apply(user, job, note="", auto=False, letter=None):
-    """Create the application and deliver it through the job's channel. Returns JobApplication."""
+    """Create the application and deliver it through the job's channel. Returns JobApplication.
+    One that failed before is sent again instead of being refused."""
     if not job.is_open:
         raise ApplyError("This job is closed.")
-    if JobApplication.objects.filter(user=user, job=job).exists():
+    old = JobApplication.objects.filter(user=user, job=job).first()
+    if old and old.status != "failed":
         raise ApplyError("You've already applied to this job.")
     channel = job.effective_channel()
     cv = latest_cv(user)
@@ -225,36 +281,25 @@ def apply(user, job, note="", auto=False, letter=None):
     if not gate["ok"]:
         raise ApplyError(f"Your CV scores {gate['score']}/100. Strengthen it to at least {gate['min']} in CV Studio, "
                          "then apply — a weak CV gets rejected before anyone reads it.")
-    try:
-        with transaction.atomic():
-            app = JobApplication.objects.create(
-                user=user, job=job, channel=channel, auto=auto, cv=cv,
-                status={"partner": "submitted", "email": "sent", "ats": "submitted", "portal": "needs_action"}[channel],
-                cover_letter=letter or cover_letter(user, job, note),
-            )
-    except IntegrityError:
-        raise ApplyError("You've already applied to this job.")
-    if channel == "email":
+    if channel == "email" and JobApplication.objects.filter(
+            user=user, channel="email", sent_at__gte=timezone.now() - timedelta(days=1)).count() >= EMAILS_PER_DAY:
+        raise ApplyError(f"You've sent {EMAILS_PER_DAY} email applications in 24 hours. Please continue tomorrow.")
+    status = {"partner": "submitted", "email": "sent", "ats": "submitted", "portal": "needs_action"}[channel]
+    if old:
+        fresh = {"status": status, "channel": channel, "cv": cv, "error": ""}
+        if letter:
+            fresh["cover_letter"] = letter
+        if not JobApplication.objects.filter(pk=old.pk, status="failed").update(**fresh):  # pressed twice: send once
+            raise ApplyError("This application is already being sent.")
+        app = JobApplication.objects.select_related("job__company", "cv", "user").get(pk=old.pk)
+    else:
         try:
-            _send_email(app, user, job, cv)
-            app.sent_at = timezone.now()
-        except Exception as exc:  # SMTP down, bad address…
-            log.warning("email apply failed: %s", exc)
-            app.status, app.error = "failed", str(exc)[:300]
-        app.save(update_fields=["status", "sent_at", "error"])
-    elif channel == "partner":
-        app.sent_at = timezone.now()
-        app.save(update_fields=["sent_at"])
-    elif channel == "ats":
-        from .ats import submit_application
-        try:
-            submit_application(job, user, cv, app.cover_letter)
-            app.sent_at = timezone.now()
-        except Exception as exc:  # key revoked, required custom question, ATS down…
-            log.warning("ATS apply failed for job %s: %s", job.id, exc)
-            app.status, app.error = "needs_action", f"Couldn't submit automatically — finish on the company page. ({str(exc)[:200]})"
-        app.save(update_fields=["status", "sent_at", "error"])
-    return app
+            with transaction.atomic():
+                app = JobApplication.objects.create(user=user, job=job, channel=channel, auto=auto, cv=cv, status=status,
+                                                    cover_letter=letter or cover_letter(user, job, note))
+        except IntegrityError:
+            raise ApplyError("You've already applied to this job.")
+    return app if channel == "portal" else deliver(app)
 
 
 def matching_jobs(user, prefs=None, channels=None):

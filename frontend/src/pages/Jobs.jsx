@@ -772,7 +772,7 @@ function JobCard({ j, L }) {
   const exp = j.experience_stated === false ? null
     : !j.experience_max_years ? (L ? "ফ্রেশার" : "Fresher") : (L ? `${j.experience_max_years}+ বছর` : `${j.experience_max_years}+ yrs`);
   const tags = [...j.major_list.slice(0, 2), ...j.requirements.slice(0, 3)].slice(0, 4);
-  const done = st === "needs_action" ? (L ? "পোর্টালে শেষ করো" : "Finish on portal") : st === "sent" ? (L ? "ইমেইল পাঠানো" : "Emailed")
+  const done = st === "failed" ? (L ? "আবার পাঠাও" : "Send again") : st === "needs_action" ? (L ? "পোর্টালে শেষ করো" : "Finish on portal") : st === "sent" ? (L ? "ইমেইল পাঠানো" : "Emailed")
     : st === "done" ? (L ? "সাবমিট হয়েছে" : "Submitted") : (L ? "আবেদন করেছ" : "Applied");
   return (
     <article className={`jc2 ${st ? "is-applied" : ""}`} style={{ "--cc": j.company.color || "#6D5DD3" }}>
@@ -800,7 +800,7 @@ function JobCard({ j, L }) {
       <footer className="jc2-foot">
         <span className="jc2-when">{posted}</span>
         {st ? (
-          <Link className="jc2-btn done" to={`/jobs/${j.id}`}>✓ {done}</Link>
+          <Link className={`jc2-btn ${st === "failed" ? "" : "done"}`} to={`/jobs/${j.id}`}>{st === "failed" ? "↻" : "✓"} {done}</Link>
         ) : (
           <Link className="jc2-btn" to={`/jobs/${j.id}`}>
             {L ? "আবেদন করো" : "Apply"}<i aria-hidden="true">→</i>
@@ -889,9 +889,9 @@ export function ApplyModal({ j, onClose, onApplied, L, CH }) {
         body: { cover_letter: letter },
       });
       setApp(r);
-      onApplied();
+      if (r.status !== "failed") onApplied();
       if (r.channel === "portal" && ext) await openCompanyForm(r.id);
-      if (r.channel !== "portal" && r.status !== "needs_action") {
+      if (r.channel !== "portal" && !["needs_action", "failed"].includes(r.status)) {
         const b = document.querySelector(".modal .btn-lime");
         const rc = b?.getBoundingClientRect();
         confetti(rc ? rc.left + rc.width / 2 : innerWidth / 2, rc ? rc.top : 200);
@@ -1028,8 +1028,8 @@ export function ApplyModal({ j, onClose, onApplied, L, CH }) {
         )}
 
         {app && app.channel !== "portal" && app.status !== "needs_action" && (
-          <div className="sent-ok">
-            <span>🎉</span>
+          <div className={`sent-ok ${app.status === "failed" ? "bad" : ""}`} role="status">
+            <span aria-hidden="true">{app.status === "failed" ? "⚠️" : "🎉"}</span>
             <div>
               <b>
                 {app.status === "failed"
@@ -1048,13 +1048,15 @@ export function ApplyModal({ j, onClose, onApplied, L, CH }) {
                 {app.status === "failed"
                   ? app.error
                   : L
-                  ? "আমার আবেদন অপশনে ট্র্যাক করতে পারো।"
-                  : "Track it in My applications. We'll show updates there."}
+                  ? "রিক্রুটার দেখেছে কি না, আমার আবেদনে দেখতে পারবে।"
+                  : "My applications shows when the recruiter has seen it."}
               </p>
             </div>
-            <Link className="btn btn-out sm" to="/applications">
-              {L ? "আমার আবেদনসমূহ" : "My applications"}
-            </Link>
+            {app.status === "failed" ? (
+              <button className="btn btn-lime sm" disabled={busy} onClick={send}>{busy ? (L ? "পাঠানো হচ্ছে…" : "Sending…") : (L ? "আবার চেষ্টা" : "Try again")}</button>
+            ) : (
+              <Link className="btn btn-out sm" to="/applications">{L ? "আবেদন ট্র্যাক করো" : "Track application"}</Link>
+            )}
           </div>
         )}
 
@@ -1352,142 +1354,6 @@ function AutoApplyPanel({ matches, onRun, L, CH }) {
           </label>
         </div>
       )}
-    </div>
-  );
-}
-
-export function Applications() {
-  const [d, setD] = useState(null);
-  const [view, setView] = useState(null);
-  const [lang] = useLang();
-  const L = lang === "bn" ? 1 : 0;
-  const CH = getCH(L);
-
-  const load = () =>
-    api("/api/jobs/applications/")
-      .then(setD)
-      .catch(() => setD({ applications: [], counts: {} }));
-
-  const [ext, extEv] = useApplyExtension();
-  useEffect(() => {
-    load();
-  }, [extEv]); // reload when the extension reports a submission
-
-  const act = async (id, action) => {
-    await api(`/api/jobs/applications/${id}/${action}/`, { method: "POST" });
-    load();
-  };
-
-  const total = d?.applications?.length || 0;
-
-  return (
-    <div className="page">
-      <div className="wrap">
-        <div className="page-head">
-          <div>
-            <p className="eyebrow">{L ? "আমার আবেদনসমূহ" : "My applications"}</p>
-            <h1 className="h2">
-              {total ? (
-                L ? (
-                  <>মোট {fmt(total)}টি আবেদন <em>চলমান।</em></>
-                ) : (
-                  <>{fmt(total)} applications <em>out there.</em></>
-                )
-              ) : L ? (
-                "এখনও কোনো আবেদন করা হয়নি।"
-              ) : (
-                "No applications yet."
-              )}
-            </h1>
-            <p className="muted lead2">
-              {L
-                ? "তোমার সকল চাকরির আবেদন — ১-ক্লিক, ইমেইল বা পোর্টাল — এক ছাদের নিচে ট্র্যাক করো।"
-                : "Every job you applied to — 1-click, email or portal — in one place."}
-            </p>
-          </div>
-          <Link to="/jobs" className="btn btn-ink">
-            {L ? "আরও চাকরি ব্রাউজ করো →" : "Find more jobs →"}
-          </Link>
-        </div>
-        {d && total > 0 && (
-          <div className="app-counts">
-            {Object.entries(d.counts).map(([k, v]) => (
-              <span key={k} className={`status s-${k}`}>
-                {v} {k.replace("_", " ")}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="app-list">
-          {d?.applications.map((a) => (
-            <div key={a.id} className="app-row">
-              <CompanyLogo company={a.job.company} />
-              <div className="app-main">
-                <b>{a.job.title}</b>
-                <span>
-                  {a.job.company.name} · {new Date(a.created_at).toLocaleDateString()}{" "}
-                  {a.auto && <em className="autotag">🤖 auto</em>}
-                </span>
-              </div>
-              <span className={`chbadge ${CH[a.channel]?.cls || ""}`}>
-                {CH[a.channel]?.ic} {CH[a.channel]?.t}
-              </span>
-              <span className={`status s-${a.status}`}>{a.status_label}</span>
-              <div className="app-act">
-                {a.status === "needs_action" && (
-                  <>
-                    {ext && a.channel === "portal" ? (
-                      <button className="btn btn-out sm" onClick={() => applyWithExtension(a.id).catch((x) => toast(x.message))}>
-                        {L ? "ফর্ম অটো-ফিল ⚡" : "Autofill form ⚡"}
-                      </button>
-                    ) : (
-                      <a className="btn btn-out sm" href={a.job.apply_url} target="_blank" rel="noopener noreferrer">
-                        {L ? "পোর্টাল ↗" : "Portal ↗"}
-                      </a>
-                    )}
-                    <button className="btn btn-lime sm" onClick={() => act(a.id, "done")}>
-                      {L ? "সাবমিট করেছি ✓" : "Mark submitted ✓"}
-                    </button>
-                  </>
-                )}
-                <button className="link small" onClick={() => setView(a)}>
-                  {L ? "কভার লেটার" : "Letter"}
-                </button>
-                {["needs_action", "submitted", "sent", "done"].includes(a.status) && (
-                  <button className="link small" onClick={() => act(a.id, "withdraw")}>
-                    {L ? "প্রত্যাহার" : "Withdraw"}
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-          {d && total === 0 && (
-            <div className="card share-cta">
-              <p className="muted">
-                {L
-                  ? "তোমার প্রথম ফ্রেশার চাকরিতে আবেদন করো — মাত্র এক ক্লিকেই।"
-                  : "Apply to your first fresher job — it takes one tap."}
-              </p>
-              <Link className="btn btn-ink" to="/jobs">
-                {L ? "চাকরি ব্রাউজ করো" : "Browse jobs"}
-              </Link>
-            </div>
-          )}
-        </div>
-        {view && (
-          <div className="modal-bg" onClick={() => setView(null)}>
-            <div className="modal" onClick={(e) => e.stopPropagation()}>
-              <button className="modal-x" onClick={() => setView(null)} aria-label="Close">
-                ✕
-              </button>
-              <h2 className="h3">
-                {L ? `কভার লেটার — ${view.job.title}` : `Cover letter — ${view.job.title}`}
-              </h2>
-              <pre className="letter">{view.cover_letter}</pre>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

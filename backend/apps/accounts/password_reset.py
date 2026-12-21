@@ -13,9 +13,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.mail import PHONE_DOMAIN
+
 User = get_user_model()
 sec_log = logging.getLogger("security")
-PHONE_DOMAIN = "@phone.sonarhorin.com"
 GENERIC = "If an account uses that email, a reset link is on its way. Check your inbox (and spam)."
 
 

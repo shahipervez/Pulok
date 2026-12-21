@@ -20,6 +20,8 @@ from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.core.mail import real_email
+from apps.jobs import track
 from apps.jobs.models import JOB_TYPES, Company, Job, JobApplication
 
 from .models import HEX, EmployerProfile, SiteSettings
@@ -229,17 +231,21 @@ class EmployerApplicants(APIView):
         if (jid := request.query_params.get("job")):
             qs = qs.filter(job_id=jid)
         rows = list(qs[:500])
-        rated = ratings({a.user_id for a in rows})
-        return Response([{"id": a.id, "job_id": a.job_id, "job": a.job.title, "candidate": a.user.full_name, "email": a.user.email,
+        rated, marks = ratings({a.user_id for a in rows}), track.seen(rows)
+        return Response([{"id": a.id, "job_id": a.job_id, "job": a.job.title, "candidate": a.user.full_name, "email": real_email(a.user),
                           "phone": a.user.phone, "major": a.user.major, "university": a.user.university, "cgpa": a.user.cgpa,
                           "skills": a.user.skills, "linkedin": a.user.linkedin, "github": a.user.github,
                           "cv_score": a.cv.score if a.cv else None, "cover_letter": a.cover_letter, "status": a.status,
-                          "rating": rated.get(a.user_id, NO_RATING),
+                          "rating": rated.get(a.user_id, NO_RATING), "seen": bool(marks.get(a.id, {}).get("viewed_at")),
+                          "cv_url": f"/api/jobs/shared/{track.token(a)}/cv/" if a.cv and a.cv.file else "",
                           "channel": a.channel, "applied": a.created_at} for a in rows])
 
     def patch(self, request, pk=None):
         c = employer_company(request.user)
-        a = get_object_or_404(JobApplication, pk=pk, job__company=c)
+        a = get_object_or_404(JobApplication.objects.select_related("user", "job__company"), pk=pk, job__company=c)
+        if request.data.get("seen"):  # the employer opened this applicant
+            track.record(a, track.VIEWED)
+            return Response({"id": a.id, "status": a.status, "seen": True})
         st = request.data.get("status")
         if st not in self.MOVES:
             return Response({"status": ["Choose shortlisted, interview, rejected or hired."]}, status=400)

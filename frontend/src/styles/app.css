@@ -625,6 +625,7 @@ details.qa p{font-size:14px;margin-top:8px}
 .cvline{font-size:13.5px;background:var(--bg);border-radius:12px;padding:10px 14px}
 .sent-ok{display:flex;align-items:center;gap:14px;background:#FFF5DD;border:1.5px solid var(--green2);border-radius:16px;padding:14px 16px}
 .sent-ok>span{font-size:30px}.sent-ok>div{flex:1}
+.sent-ok.bad{background:#FFF1F0;border-color:#E9B4B1}
 .portal-steps ol{display:flex;flex-direction:column;gap:14px;padding-left:20px}
 .portal-steps li{font-size:14px}.portal-steps li>b{margin-right:8px}
 .portal-steps>.btn{margin-top:12px}

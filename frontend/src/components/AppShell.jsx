@@ -19,7 +19,7 @@ const P = {
 const Ico = ({ n }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{P[n]}</svg>;
 
 /** Full-screen pages (a running test or interview) have their own controls: no tab bar over them. */
-const FULL = [/^\/(login|register|forgot-password|reset-password)/, /^\/assessments\/[^/]+\/take/, /^\/efficiency\/\d+/, /^\/u\//, /^\/p\//, /^\/admin-panel/];
+const FULL = [/^\/(login|register|forgot-password|reset-password)/, /^\/assessments\/[^/]+\/take/, /^\/efficiency\/\d+/, /^\/u\//, /^\/p\//, /^\/a\//, /^\/admin-panel/];
 
 export const isInstalled = () => typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
 

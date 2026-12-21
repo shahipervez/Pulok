@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL || "";
+export const BASE = import.meta.env.VITE_API_URL || "";
 
 /**
  * Auth model: the short-lived access token lives only in memory (never localStorage → not readable by injected
@@ -65,7 +65,7 @@ function authHeaders(extra = {}) {
 
 /** Slow, CPU-heavy server work (CV judging, interviews, coaching, autopilot matching, chat) gets 60 s; everything else 15 s. */
 const SLOW = [/^\/api\/cv\//, /^\/api\/interviews\//, /^\/api\/career\//, /^\/api\/autopilot\/(preview|drop|matches\/\d+\/pitch)/,
-  /^\/api\/learning\/chat/, /^\/api\/auth\/parse-cv/, /^\/api\/assessments\//, /^\/api\/jobs\/(apply-bulk|\d+\/apply)/];
+  /^\/api\/learning\/chat/, /^\/api\/auth\/parse-cv/, /^\/api\/assessments\//, /^\/api\/jobs\/(apply-bulk|\d+\/apply|applications\/\d+\/retry)/];
 export const timeoutFor = (path) => (SLOW.some((rx) => rx.test(path)) ? 60000 : 15000);
 
 /** fetch with a deadline: a request that never answers ends as a clear, retryable error instead of a spinner forever. */

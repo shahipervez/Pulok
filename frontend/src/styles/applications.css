@@ -1,0 +1,40 @@
+/* My applications (/applications) and the page a recruiter opens (/a/:token) */
+.ap-sums{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 22px;border-block:1px solid var(--line)}
+.ap-sums div{display:flex;flex-direction:column-reverse;padding:14px 18px;border-left:1px solid var(--line)}
+.ap-sums div:first-child{border-left:0;padding-left:0}
+.ap-sums dt{font-size:13px;color:#5E5A70}.ap-sums dd{margin:0;font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.ap-list{display:flex;flex-direction:column;gap:12px}
+.ap-card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,1fr);gap:10px 28px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.ap-card header{display:flex;gap:14px;align-items:center;min-width:0}
+.ap-t{min-width:0}.ap-t h2{font:700 16px/1.3 var(--sans);margin:0;overflow-wrap:anywhere}.ap-t h2 a{color:inherit;text-decoration:none}.ap-t h2 a:hover{text-decoration:underline}
+.ap-t p{margin:3px 0 0;font-size:13px;color:#5E5A70}
+.ap-line{margin:0;font-size:14px;color:#3B3750;grid-column:1}
+.st-viewed .ap-line,.st-opened .ap-line{color:#0B6B45;font-weight:600}.st-failed .ap-line{color:#A3262B}
+.ap-acts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.ap-card .ap-acts{justify-content:flex-end}
+.ap-card.st-failed header,.ap-card.st-todo header,.ap-card.st-withdrawn header{grid-column:1/-1}
+.ap-steps{list-style:none;display:flex;margin:0;padding:0}
+.ap-steps li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:#6B667D;text-align:center}
+.ap-steps li+li::before{content:"";position:absolute;top:6px;right:calc(50% + 9px);width:calc(100% - 18px);height:2px;background:#E2DEEC}
+.ap-steps i{width:14px;height:14px;border-radius:50%;border:2px solid #CFC9DD;background:#fff}
+.ap-steps .on i{background:#12875A;border-color:#12875A}.ap-steps li.on+li.on::before{background:#12875A}
+.ap-steps .now{color:#17132B;font-weight:700}.ap-steps .now i{box-shadow:0 0 0 4px rgba(18,135,90,.18)}
+.ap-steps .no.on i{background:#7A7590;border-color:#7A7590}
+.ap-note{margin:18px 0 0;font-size:13px;color:#5E5A70;max-width:68ch}
+.ap-mail{display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center;background:#FFF6DF;border:1px solid #F0D48A;border-radius:16px;padding:16px 20px;margin-bottom:20px}
+.ap-mail label span{display:block;font-size:13.5px;color:#5A4A1C}.ap-mail>div{display:flex;gap:8px}
+.ap-mail input{min-width:0;width:230px;padding:10px 12px;border:1px solid #D9BE74;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:#17132B}
+.ap-mail .err{grid-column:1/-1;margin:0}
+.ap-shared{padding-inline:16px}
+.ap-paper{max-width:720px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,44px)}
+.ap-paper h1{font-size:clamp(28px,6vw,40px);line-height:1.1;margin:4px 0 6px;overflow-wrap:anywhere}
+.ap-paper h2{font:700 16px/1.3 var(--sans);margin:28px 0 8px}
+.ap-for{margin:0;color:#5E5A70;font-size:14px}.ap-who{margin:0 0 20px}
+.ap-paper .letter{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.65 var(--sans);margin:0;max-width:66ch;background:none;border:0;padding:0;max-height:none}
+.ap-skills{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0}.ap-skills li{background:#F3F0FA;border-radius:8px;padding:5px 10px;font-size:13.5px}
+@media (max-width:760px){
+  .ap-sums{grid-template-columns:1fr 1fr}.ap-sums div{padding:12px 14px}.ap-sums div:nth-child(odd){border-left:0;padding-left:0}.ap-sums div:nth-child(n+3){border-top:1px solid var(--line)}
+  .ap-card{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}.ap-card .ap-acts{justify-content:flex-start}
+  .ap-acts .btn,.ap-acts .link{min-height:44px;display:inline-flex;align-items:center}
+  .ap-mail{grid-template-columns:minmax(0,1fr)}.ap-mail input{flex:1;width:auto}
+}

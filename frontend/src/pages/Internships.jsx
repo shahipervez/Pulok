@@ -242,7 +242,7 @@ function Pass({ j, i, L, c, onApply }) {
   const ref = useRef(null);
   const [tear, setTear] = useState(false);
   const dl = daysLeft(j.deadline);
-  const st = j.my_status;
+  const st = j.my_status === "failed" ? null : j.my_status; // one that never went out can be sent again
   const stipend = j.salary_min ? money(j.salary_min, j.salary_max, L) : L ? "লার্নিং + সার্টিফিকেট" : "Learning + Certificate";
   const mode = j.remote ? (L ? "রিমোট" : "Remote") : j.location || (L ? "অন-সাইট" : "On-site");
   const urgent = dl != null && dl <= 3;

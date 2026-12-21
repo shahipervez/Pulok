@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { BASE, api } from "../api";
 import { useAuth } from "../auth";
 import { toast } from "../utils";
 import "../styles/console.css";
@@ -204,6 +204,12 @@ function Applicants() {
     try { await api(`/api/console/employer/applicants/${a.id}/`, { method: "PATCH", body: { status } }); setList(list.map((x) => (x.id === a.id ? { ...x, status } : x))); }
     catch (x) { toast(x.message); }
   };
+  const toggle = (a) => {
+    setOpen(open === a.id ? null : a.id);
+    if (open === a.id || a.seen) return; // the applicant sees "Viewed by recruiter"
+    api(`/api/console/employer/applicants/${a.id}/`, { method: "PATCH", body: { seen: true } })
+      .then(() => setList((l) => l.map((x) => (x.id === a.id ? { ...x, seen: true } : x)))).catch(() => {});
+  };
   const shown = useMemo(() => (list || []).filter((a) => filter === "all" || a.status === filter || (filter === "new" && ["submitted", "sent"].includes(a.status))), [list, filter]);
   if (!list) return <div className="cs-card"><p className="muted">Loading…</p></div>;
   return (
@@ -214,15 +220,16 @@ function Applicants() {
       {!shown.length ? <p className="muted">No applicants here yet. 1-click applications to your jobs appear in this list.</p> : (
         <ul className="cs-apps">{shown.map((a) => (
           <li key={a.id} className={open === a.id ? "open" : ""}>
-            <button className="cs-app-h" onClick={() => setOpen(open === a.id ? null : a.id)}>
+            <button className="cs-app-h" onClick={() => toggle(a)}>
               <span className="cs-ini sm">{a.candidate.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
               <span><b>{a.candidate}</b><small>{a.job} · {a.major}{a.university ? ` · ${a.university}` : ""}{a.cgpa ? ` · CGPA ${a.cgpa}` : ""}</small><Rating r={a.rating} /></span>
               <span className={`cs-badge ${a.status === "hired" || a.status === "shortlisted" || a.status === "interview" ? "ok" : a.status === "rejected" ? "bad" : ""}`}>{a.status.replace("_", " ")}</span>
             </button>
             {open === a.id && (
               <div className="cs-app-b">
-                <p className="small"><a className="link" href={`mailto:${a.email}`}>{a.email}</a>{a.phone ? ` · ${a.phone}` : ""}{a.cv_score != null ? ` · CV score ${a.cv_score}/100` : ""}
+                <p className="small">{a.email && <a className="link" href={`mailto:${a.email}`}>{a.email}</a>}{a.phone ? `${a.email ? " · " : ""}${a.phone}` : ""}{a.cv_score != null ? ` · CV score ${a.cv_score}/100` : ""}
                   {a.linkedin && <> · <a className="link" href={a.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a></>}{a.github && <> · <a className="link" href={a.github} target="_blank" rel="noopener noreferrer">GitHub</a></>}</p>
+                {a.cv_url && <p><a className="btn btn-ink sm" href={BASE + a.cv_url} download>Download CV</a></p>}
                 {a.skills && <p className="small muted">Skills: {a.skills}</p>}
                 {a.cover_letter && <blockquote className="cs-cover">{a.cover_letter}</blockquote>}
                 <div className="cs-actions left">{MOVES.map(([k, l]) => <button key={k} className={`btn sm ${a.status === k ? "btn-ink" : "btn-out"}`} onClick={() => move(a, k)}>{l}</button>)}</div>

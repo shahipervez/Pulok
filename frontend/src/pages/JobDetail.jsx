@@ -81,7 +81,7 @@ export default function JobDetail() {
                 {j.company_info?.verified && <span className="jd-ver" title={L ? "যাচাই করা কোম্পানি" : "Verified company"}>✓</span>}
                 {j.company.industry && <span className="jd-ind"> · {j.company.industry}</span>}
               </p>
-              {j.my_status ? (
+              {j.my_status && j.my_status !== "failed" ? (
                 <Link className="jd-top-apply done" to="/applications">✓ {L ? "আবেদন করেছ" : "Applied"}</Link>
               ) : (
                 <button type="button" className="jd-top-apply" disabled={!j.is_open}
@@ -190,7 +190,7 @@ export default function JobDetail() {
           <section className="jd-apply jd-apply-end" id="apply">
             <h2>{L ? "আবেদন করো" : "Apply for this job"}</h2>
             <span className={`jd-ch ${direct ? "ok" : ""}`}>{c?.ic} {direct ? (L ? "সরাসরি আবেদন" : "Direct apply") : c?.t}</span>
-            {j.my_status ? (
+            {j.my_status && j.my_status !== "failed" ? (
               <p className="jd-done">✓ {L ? "তুমি আবেদন করেছ" : "You've applied"} · <Link to="/applications">{L ? "ট্র্যাক করো" : "Track it"}</Link></p>
             ) : !j.is_open ? (
               <p className="jd-done closed">{L ? "এই জবের আবেদন বন্ধ" : "Applications are closed"}</p>

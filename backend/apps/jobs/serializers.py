@@ -69,10 +69,17 @@ class JobSerializer(serializers.ModelSerializer):
 class ApplicationSerializer(serializers.ModelSerializer):
     job = JobSerializer(read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
+    tracking = serializers.SerializerMethodField()
+
+    def get_tracking(self, a):
+        from . import track
+        seen = self.context.get("seen")
+        marks = (track.seen([a]) if seen is None else seen).get(a.pk, {})
+        return {"stage": track.stage(a, marks), "opened_at": marks.get("opened_at"), "viewed_at": marks.get("viewed_at")}
 
     class Meta:
         model = JobApplication
-        fields = ["id", "job", "channel", "status", "status_label", "auto", "cover_letter", "error", "created_at", "sent_at"]
+        fields = ["tracking", "id", "job", "channel", "status", "status_label", "auto", "cover_letter", "error", "created_at", "sent_at"]
 
 
 class AutoApplySerializer(serializers.ModelSerializer):

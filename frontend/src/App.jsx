@@ -33,7 +33,8 @@ const Autopilot = lazyRetry(() => import("./pages/Autopilot"));
 const JobOfDay = lazyRetry(() => import("./pages/JobOfDay"));
 const ColdEmailTool = lazyRetry(() => import("./pages/ColdEmailTool"));
 const PilotPage = lazyRetry(() => import("./pages/PilotPage"));
-const Applications = lazyRetry(() => import("./pages/Jobs").then((m) => ({ default: m.Applications })));
+const Applications = lazyRetry(() => import("./pages/Applications"));
+const SharedApplication = lazyRetry(() => import("./pages/SharedApplication"));
 const Internships = lazyRetry(() => import("./pages/Internships"));
 const Programs = lazyRetry(() => import("./pages/Programs"));
 const Certificates = lazyRetry(() => import("./pages/Certificates"));
@@ -159,6 +160,7 @@ export default function App() {
             <Route path="/autopilot" element={P(<Autopilot />)} />
             <Route path="/jotd" element={<JobOfDay />} />
             <Route path="/tools/cold-email" element={<ColdEmailTool />} />
+            <Route path="/a/:token" element={<SharedApplication />} />
             <Route path="/p/:slug" element={<PilotPage />} />
             <Route path="/efficiency" element={<Efficiency />} />
             <Route path="/efficiency/:id" element={P(<EfficiencyRun />)} />

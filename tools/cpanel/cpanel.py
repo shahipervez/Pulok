@@ -44,6 +44,10 @@ if not os.getenv("ALLOWED_HOSTS"):
     os.environ["ALLOWED_HOSTS"] = f"{_bare},www.{_bare}"
 if not os.getenv("CORS_ALLOWED_ORIGINS"):
     os.environ["CORS_ALLOWED_ORIGINS"] = f"https://{_bare},https://www.{_bare}"
+if not os.getenv("EMAIL_BACKEND"):  # the server's own mail program: no mailbox or password needed
+    os.environ["EMAIL_BACKEND"] = "apps.core.mail.SendmailBackend"
+if not os.getenv("DEFAULT_FROM_EMAIL"):
+    os.environ["DEFAULT_FROM_EMAIL"] = f"Sonarhorin <apply@{_bare}>"
 
 from .settings import *  # noqa: E402,F401,F403
 

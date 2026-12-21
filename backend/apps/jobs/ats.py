@@ -891,10 +891,13 @@ def _cv_file(cv):
 
 def submit_application(job, user, cv, letter):
     """Send the application straight into the company's ATS. Returns the ATS's application id (or '')."""
+    from apps.core.mail import real_email
     c = job.company
     ext_id = job.external_id.split(":", 1)[-1]
     if not (c.ats_api_key and cv and cv.file):
         raise DirectApplyError("Missing company key or CV")
+    if not real_email(user):
+        raise DirectApplyError("Add your email address first")
     resume = _cv_file(cv)
     phone = getattr(user, "phone", "") or ""
     if c.ats == "greenhouse":

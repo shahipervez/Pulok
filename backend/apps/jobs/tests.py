@@ -83,8 +83,9 @@ class JobsTests(TestCase):
         # email → real email to HR with the CV attached, reply-to the candidate
         e = self.c.post(f"/api/jobs/{self.job('Trainee ML Engineer').id}/apply/", {"cover_letter": "Dear Hiring Team,\nCustom letter.\nFresh Grad"}, format="json")
         self.assertEqual(e.data["status"], "sent")
-        self.assertEqual(len(mail.outbox), 1)
-        m = mail.outbox[0]
+        to_hr = [m for m in mail.outbox if m.to != ["fresh@test.com"]]  # the applicant also gets a confirmation each time
+        self.assertEqual((len(to_hr), len(mail.outbox)), (1, 3))
+        m = to_hr[0]
         self.assertEqual(m.to, ["careers@shapla-systems.example"])
         self.assertEqual(m.reply_to, ["fresh@test.com"])
         self.assertEqual(m.attachments[0][0], "Fresh_CV.txt")

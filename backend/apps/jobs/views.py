@@ -1,11 +1,16 @@
+import base64
+
 from django.db.models import Q
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import services
+from apps.core.mail import real_email
+
+from . import services, track
 from .models import AutoApplySettings, Company, Job, JobApplication
 from .serializers import ApplicationSerializer, AutoApplySerializer, JobSerializer
 
@@ -235,11 +240,11 @@ class AutoApplyRunView(APIView):
 class MyApplicationsView(APIView):
     def get(self, request):
         apps = JobApplication.objects.filter(user=request.user).select_related("job__company")
-        data = ApplicationSerializer(apps, many=True).data
+        data = ApplicationSerializer(apps, many=True, context={"seen": track.seen(apps)}).data
         counts = {}
         for a in apps:
             counts[a.status] = counts.get(a.status, 0) + 1
-        return Response({"counts": counts, "applications": data})
+        return Response({"counts": counts, "applications": data, "email": real_email(request.user)})
 
 
 class AutofillPacketView(APIView):
@@ -259,7 +264,12 @@ class ApplicationActionView(APIView):
     """POST /applications/<id>/<action>/ — action: done (portal submitted) | withdraw."""
 
     def post(self, request, pk, action):
-        app = get_object_or_404(JobApplication, pk=pk, user=request.user)
+        app = get_object_or_404(JobApplication.objects.select_related("job__company", "cv", "user"), pk=pk, user=request.user)
+        if action == "retry" and app.status == "failed":
+            try:
+                return Response(ApplicationSerializer(services.apply(request.user, app.job)).data)
+            except services.ApplyError as e:
+                return Response({"detail": str(e)}, status=400)
         if action == "done" and app.status == "needs_action":
             app.status, app.sent_at = "done", timezone.now()
         elif action == "withdraw" and app.status in ("needs_action", "submitted", "sent", "done"):
@@ -267,7 +277,64 @@ class ApplicationActionView(APIView):
         else:
             return Response({"detail": "Not allowed."}, status=400)
         app.save(update_fields=["status", "sent_at"])
+        if app.status == "done":
+            track.confirm(app)
         return Response(ApplicationSerializer(app).data)
+
+
+class SharedApplication(APIView):
+    """/shared/<token>/ — the application page a recruiter opens from the email. No sign-in: the link is the key.
+    GET reads it; POST (sent by the page itself, so link scanners don't count) marks it as viewed."""
+    permission_classes = [permissions.AllowAny]
+
+    def _app(self, tok):
+        app = track.from_token(tok)
+        if not app:
+            raise Http404
+        return app
+
+    def get(self, request, token):
+        a = self._app(token)
+        u = a.user
+        r = Response({"name": u.full_name, "major": u.get_major_display() if u.major else "", "university": u.university,
+                      "graduation_year": u.graduation_year, "cgpa": u.cgpa, "skills": [x.strip() for x in (u.skills or "").split(",") if x.strip()][:20],
+                      "email": real_email(u), "phone": u.phone, "linkedin": u.linkedin, "github": u.github, "cover_letter": a.cover_letter,
+                      "job": a.job.title, "company": a.job.company.name, "applied": a.sent_at or a.created_at,
+                      "cv": a.cv.original_name if a.cv and a.cv.file else ""})
+        r["Cache-Control"] = "no-store"
+        r["X-Robots-Tag"] = "noindex"
+        return r
+
+    def post(self, request, token):
+        a = self._app(token)
+        if request.user != a.user:  # looking at your own application is not a recruiter's visit
+            track.record(a, track.VIEWED)
+        return Response(status=204)
+
+
+def shared_cv(request, token):
+    a = track.from_token(token)
+    if not a or not a.cv or not a.cv.file:
+        raise Http404
+    try:
+        f = a.cv.file.open("rb")
+    except (OSError, ValueError):
+        raise Http404
+    r = FileResponse(f, as_attachment=True, filename=a.cv.original_name or "CV.pdf")
+    r["Cache-Control"], r["X-Robots-Tag"], r["X-Content-Type-Options"] = "no-store", "noindex", "nosniff"
+    return r
+
+
+GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+
+
+def opened_picture(request, token):
+    a = track.from_token(token)
+    if a:
+        track.record(a, track.OPENED)
+    r = HttpResponse(GIF, content_type="image/gif")
+    r["Cache-Control"] = "no-store"
+    return r
 
 
 class EmployerApplicantsView(APIView):
