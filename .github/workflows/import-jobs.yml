@@ -1,0 +1,52 @@
+# Keeps the live site's jobs fresh: every 3 hours, pull new openings from companies' own career portals and the
+# permitted feeds straight into the production database (Neon). Free on a public repository.
+# Not more often: Neon's free plan suspends the database (and the live site) for the rest of the month after
+# 100 CU-hours or 5 GB of transfer, and a run every 30 minutes would keep it awake almost all day.
+# Needs one repository secret: NEON_DATABASE_URL (the direct, unpooled Postgres URL).
+name: Import jobs
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: import-jobs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      DJANGO_DEBUG: "False"
+      ALLOWED_HOSTS: localhost
+      SITE_URL: https://sonarhorin.vercel.app
+      ENABLE_NEXTJOBZ: "1"
+      NEXTJOBZ_PAGES_PER_RUN: "400"
+    steps:
+      - name: Needs the NEON_DATABASE_URL secret
+        if: env.DATABASE_URL == ''
+        run: echo "::notice::Add the NEON_DATABASE_URL repository secret to start importing jobs."
+      - uses: actions/checkout@v4
+        if: env.DATABASE_URL != ''
+      - uses: actions/setup-python@v5
+        if: env.DATABASE_URL != ''
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+        if: env.DATABASE_URL != ''
+      - name: Import cycle
+        if: env.DATABASE_URL != ''
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(50))')"
+          python manage.py import_cycle --minutes 22
