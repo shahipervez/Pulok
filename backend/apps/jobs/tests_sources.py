@@ -230,6 +230,20 @@ class NextJobzTests(TestCase):
         self.assertEqual(s["closed"], 1)
         self.assertFalse(Job.objects.get(external_id="nj:IJOB202680900").is_active)
 
+    def test_a_slow_answer_is_asked_again(self):
+        from apps.jobs.nextjobz import patient
+        calls, waits = [], []
+
+        def slow(url, **kw):
+            calls.append(url)
+            if len(calls) < 3:
+                raise TimeoutError("The read operation timed out")
+            return 200, "ok"
+        self.assertEqual(patient(slow, waits.append)("https://x.test"), (200, "ok"))
+        self.assertEqual(waits, [15, 30])
+        with self.assertRaises(TimeoutError):
+            patient(lambda u, **k: (_ for _ in ()).throw(TimeoutError()), lambda s: None)("https://x.test")
+
     def test_respects_robots_and_switch(self):
         import os
         from unittest import mock

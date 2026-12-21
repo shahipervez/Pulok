@@ -139,6 +139,22 @@ def _company(name):
     return Company.objects.create(name=name, slug=slug, industry="")
 
 
+def patient(fetch, sleep, tries=3):
+    """The site is sometimes slow to answer: ask again after a pause instead of giving up on the whole source."""
+    def go(url, **kw):
+        for n in range(tries):
+            try:
+                st, body = fetch(url, **kw)
+                if st < 500 or n == tries - 1:
+                    return st, body
+            except Exception as exc:
+                if n == tries - 1:
+                    raise
+                log.info("NextJobz slow (%s), trying again", exc)
+            sleep(15 * (n + 1))
+    return go
+
+
 def import_nextjobz(max_pages=1500, fetch=A.http, sleep=time.sleep, now=None, stop_at=None, start=0):
     """One polite pass: read the sitemap, fetch pages we don't have yet (or that changed), close vanished jobs."""
     now = now or timezone.now()
@@ -148,14 +164,15 @@ def import_nextjobz(max_pages=1500, fetch=A.http, sleep=time.sleep, now=None, st
         return stats
     try:
         import urllib.robotparser
-        st, robots = fetch(f"{SITE}/robots.txt", headers={"Accept": "text/plain"})
+        again = patient(fetch, sleep)
+        st, robots = again(f"{SITE}/robots.txt", headers={"Accept": "text/plain"})
         rp = urllib.robotparser.RobotFileParser()
         rp.parse((robots if st == 200 and isinstance(robots, str) else "").splitlines())
         agent = A.UA.split("/")[0]
         if st in (401, 403) or not rp.can_fetch(agent, SITEMAP):
             raise RuntimeError("robots.txt does not allow reading the job sitemap")
         delay = max(1.5, float(rp.crawl_delay(agent) or 0))
-        entries = sitemap_entries(fetch)
+        entries = sitemap_entries(again)
     except Exception as exc:
         stats["error"] = str(exc)[:300]
         log.warning("NextJobz import stopped: %s", exc)
@@ -235,7 +252,8 @@ def recheck_apply(max_pages=300, fetch=None, sleep=time.sleep, stop_at=None):
     stats = {"source": "NextJobz apply check", "checked": 0, "email": 0, "created": 0, "updated": 0, "closed": 0, "error": ""}
     import urllib.robotparser
     try:
-        st, robots = fetch(f"{SITE}/robots.txt", headers={"Accept": "text/plain"})
+        again = patient(fetch, sleep)
+        st, robots = again(f"{SITE}/robots.txt", headers={"Accept": "text/plain"})
     except Exception as exc:
         stats["error"] = str(exc)[:200]
         return stats
