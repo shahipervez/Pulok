@@ -129,7 +129,7 @@ def parse_job_page(page_html):
 
 
 def _company(name):
-    c = Company.objects.filter(name__iexact=name).first()
+    c = Company.objects.defer("logo_blob").filter(name__iexact=name).first()
     if c:
         return c
     base = slugify(name)[:150] or "company"

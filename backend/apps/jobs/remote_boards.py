@@ -45,7 +45,7 @@ def _company(name):
     name = re.sub(r"\s+", " ", html.unescape(name or "")).strip()[:140]
     if not name:
         return None
-    c = Company.objects.filter(name__iexact=name).first()
+    c = Company.objects.defer("logo_blob").filter(name__iexact=name).first()
     if c:
         return c
     base = slugify(name)[:150] or "company"

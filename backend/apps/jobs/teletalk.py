@@ -45,7 +45,7 @@ def _office(org):
     name = re.sub(r"\s+", " ", org.get("name") or "").strip()[:140]
     if not name:
         return None
-    c = Company.objects.filter(name__iexact=name).first()
+    c = Company.objects.defer("logo_blob").filter(name__iexact=name).first()
     if c:
         if not c.industry:
             Company.objects.filter(pk=c.pk).update(industry="Government")

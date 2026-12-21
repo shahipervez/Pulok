@@ -788,7 +788,7 @@ def import_all():
     from django.db import close_old_connections, connection
 
     from . import scheduler
-    companies = list(qs)
+    companies = list(qs.defer("logo_blob"))  # stored logos are megabytes the import never looks at
     out = []
 
     def one(c):  # each worker thread has its own DB connection; one broken site never stops the others
