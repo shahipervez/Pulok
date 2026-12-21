@@ -9,8 +9,10 @@ class JobsConfig(AppConfig):
     verbose_name = "Jobs & auto-apply"
 
     def ready(self):
-        # Don't run background threads during migrations or test runs
-        if any(cmd in sys.argv for cmd in ["migrate", "makemigrations", "test", "check", "collectstatic", "import_cycle"]):
+        # The importers run only where the site itself is served: `runserver` or a WSGI server (gunicorn). Any other
+        # manage.py command (createsuperuser, shell, migrate, test, import_cycle...) must not start them: they would
+        # import jobs into whichever database that command points at and print over its prompts.
+        if os.path.basename(sys.argv[0]) in ("manage.py", "django-admin") and "runserver" not in sys.argv:
             return
         if "runserver" in sys.argv and os.environ.get("RUN_MAIN") != "true":
             return
