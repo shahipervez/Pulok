@@ -132,7 +132,9 @@ elif os.getenv("POSTGRES_DB"):
 else:
     # SQLITE_PATH lets production keep the database on a persistent volume (fly.toml mounts /data).
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.getenv("SQLITE_PATH") or BASE_DIR / "db.sqlite3",
-                             "OPTIONS": {"timeout": 20}}}
+                             # IMMEDIATE: a save waits its turn (up to 20 s) when someone else is saving, instead of failing with
+                             # "database is locked" halfway through
+                             "OPTIONS": {"timeout": 20, "transaction_mode": "IMMEDIATE"}}}
 
 AUTH_USER_MODEL = "accounts.User"
 
