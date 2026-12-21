@@ -171,7 +171,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle", "rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "user": "3000/hour", "anon": os.getenv("ANON_RATE", "1500/hour"),
-        "login": os.getenv("LOGIN_RATE", "10/min"), "register": os.getenv("REGISTER_RATE", "8/hour"), "ai": os.getenv("AI_RATE", "60/hour"), "upload": "40/hour", "password_reset": "8/hour",
+        "login": os.getenv("LOGIN_RATE", "10/min"), "register": os.getenv("REGISTER_RATE", "8/hour"), "ai": os.getenv("AI_RATE", "60/hour"), "upload": "40/hour", "voice": os.getenv("VOICE_RATE", "400/hour"), "password_reset": "8/hour",
     },
 }
 
@@ -245,6 +245,9 @@ SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:5173")  # the start scripts s
 # and the interviewer become LLM-powered.
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")   # optional: Mitu speaks with Google's natural voice (apps/core/voice.py)
+GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Sulafat")
 AI_MAX_INPUT_CHARS = 24000   # resume / job text is truncated to this before it reaches the model
 
 QUICK_TEST_QUESTIONS = 10

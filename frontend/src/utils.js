@@ -1,3 +1,4 @@
+import { bestVoice } from "./lib/voice";
 export const fmt = (n) => Number(n).toLocaleString("en-US");
 export const mmss = (s) => { const t = Math.max(0, Math.floor(Number(s) || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 
@@ -34,7 +35,9 @@ function loop() {
 
 /** Pick an English (or Bangla) voice for speechSynthesis. */
 export function pickVoice(lang = "en") {
-  const vs = (window.speechSynthesis?.getVoices() || []).filter((v) => v.lang?.toLowerCase().startsWith(lang === "bn" ? "bn" : "en"));
+  const all = window.speechSynthesis?.getVoices() || [];
+  if (lang !== "bn") return bestVoice(all);
+  const vs = all.filter((v) => v.lang?.toLowerCase().startsWith("bn"));
   return vs.find((v) => /female|samantha|zira|aria|jenny|natural|google/i.test(v.name)) || vs.find((v) => /en-(in|gb)/i.test(v.lang)) || vs[0] || null;
 }
 

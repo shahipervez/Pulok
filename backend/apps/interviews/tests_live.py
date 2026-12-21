@@ -78,3 +78,72 @@ class LiveApiTests(TestCase):
 
     def test_needs_a_role(self):
         self.assertEqual(self.c.post("/api/interviews/live/", {}, format="json").status_code, 400)
+
+
+class ConversationTests(TestCase):
+    def test_intents(self):
+        for text, want in [("Can you repeat the question please?", "repeat"), ("Sorry, I didn't catch that", "repeat"),
+                           ("What do you mean by that?", "clarify"), ("Can you give me a hint?", "hint"),
+                           ("Let me think", "wait"), ("one minute please", "wait"), ("I don't know", "dontknow"),
+                           ("Skip this one", "skip"), ("Hello Mitu, can you hear me?", "hello"),
+                           ("Overfitting is when a model memorises the training data", None), ("", None),
+                           ("In my project I had to repeat the experiment many times because the results were noisy and we "
+                            "did not know why, so I changed the validation split", None)]:
+            self.assertEqual(live.intent(text), want, text)
+
+    def test_every_line_has_a_recording_name(self):
+        """Whatever she can say must be in the list the voice pack records."""
+        import random
+
+        from apps.core import voice
+        known = {voice.key(x) for x in live.all_lines()}
+        for seed in range(25):
+            rnd = random.Random(seed)
+            _, _, plan = live.build_plan("Data Analyst", "We need Tableau and Python.", seed=seed)
+            lines = live.greeting("Rahim", "Data Analyst", "ACI")
+            for q in plan:
+                lines.append(live.ask(q))
+                for text in ("", "um maybe I guess it is like that thing", "In my project I used 3 things for example " + " ".join(sum(q["c"].values(), []))):
+                    ev = live.score_answer(q, text)
+                    lines += live.reaction(ev, rnd, text)
+                    fu = live.follow_up(q, ev)
+                    if fu:
+                        lines.append(live.ask(fu))
+                for k in live.SIDE:
+                    lines += live.side_reply(k, q, rnd)
+            for s in voice.segments(lines):
+                self.assertIn(s["key"], known, s["text"])
+
+
+class VoiceApiTests(TestCase):
+    def setUp(self):
+        self.c = APIClient()
+        self.c.force_authenticate(get_user_model().objects.create_user(email="voice@example.test", password="x-test-pass-1"))
+
+    def test_asking_to_repeat_keeps_the_question(self):
+        r = self.c.post("/api/interviews/live/", {"role": "Data Scientist"}, format="json").data
+        a = self.c.post(f"/api/interviews/live/{r['id']}/answer/", {"question_id": r["question"]["id"], "text": "Can you repeat that please?"}, format="json").data
+        self.assertEqual((a["again"], a["question"]["id"], a["index"]), ("repeat", r["question"]["id"], 1))
+        self.assertIn(r["question"]["text"], a["say"])
+        self.assertEqual(a["say"], " ".join(s["text"] for s in a["segments"]))
+
+    def test_only_signed_lines_and_no_key_means_no_audio(self):
+        from apps.core import voice
+        self.assertEqual(self.c.post("/api/voice/", {"token": "anything"}, format="json").status_code, 400)
+        self.assertEqual(APIClient().post("/api/voice/", {"token": "x"}, format="json").status_code, 401)
+        with self.settings(GEMINI_API_KEY=""):
+            self.assertEqual(self.c.post("/api/voice/", {"token": voice.segment("Hello")["token"]}, format="json").status_code, 204)
+
+    def test_gemini_audio(self):
+        import base64
+        from unittest import mock
+
+        from apps.core import voice
+        ans = mock.Mock()
+        ans.json.return_value = {"steps": [{"type": "model_output", "content": [
+            {"type": "audio", "mime_type": "audio/wav", "data": base64.b64encode(b"RIFFtest").decode()}]}]}
+        with self.settings(GEMINI_API_KEY="test"), mock.patch("apps.core.voice.requests.post", return_value=ans) as post, \
+                mock.patch("apps.core.voice._cache_dir", side_effect=OSError):
+            r = self.c.post("/api/voice/", {"token": voice.segment("Hello there")["token"]}, format="json")
+        self.assertEqual((r.status_code, r["Content-Type"], r.content), (200, "audio/wav", b"RIFFtest"))
+        self.assertEqual(post.call_args.kwargs["json"]["input"][0]["content"][0]["text"], "Hello there")

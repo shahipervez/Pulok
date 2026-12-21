@@ -1,7 +1,11 @@
 from django.conf import settings
+from django.core import signing
+from django.http import HttpResponse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 
 from apps.accounts.models import MAJOR_CHOICES
 
@@ -15,6 +19,7 @@ def public_config(request):
             "discord_url": settings.DISCORD_INVITE_URL,
             "majors": [{"value": v, "label": l} for v, l in MAJOR_CHOICES],
             "ai_enabled": bool(settings.ANTHROPIC_API_KEY),
+            "voice": "gemini" if settings.GEMINI_API_KEY else "",
             "quick_test": {
                 "questions": settings.QUICK_TEST_QUESTIONS,
                 "minutes": settings.QUICK_TEST_MINUTES,
@@ -29,6 +34,25 @@ def public_config(request):
 @permission_classes([AllowAny])
 def health(request):
     return Response({"ok": True})
+
+
+class Voice(APIView):
+    """POST {token} → the audio of a line this server wrote (core/voice.py). 204 when the browser should use its next voice."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "voice"
+
+    def post(self, request):
+        from . import voice
+        try:
+            text = signing.loads(str(request.data.get("token", "")), salt=voice.SALT, max_age=6 * 3600)
+        except signing.BadSignature:
+            return Response({"detail": "This line can't be spoken."}, status=400)
+        got = voice.synthesize(text)
+        if not got:
+            return Response(status=204)
+        r = HttpResponse(got[0], content_type=got[1])
+        r["Cache-Control"] = "private, max-age=3600"
+        return r
 
 
 # ------------------------------------------------------------------ waitlist

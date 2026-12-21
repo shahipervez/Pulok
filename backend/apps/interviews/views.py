@@ -97,8 +97,14 @@ class InterviewHistoryView(APIView):
 
 
 # ------------------------------------------------------------------ live voice interview
+def _speech(lines):
+    """Lines → what the browser needs: the whole text, and each line with its recording's name (see core/voice.py)."""
+    from apps.core import voice
+    segs = voice.segments(lines)
+    return {"say": " ".join(x["text"] for x in segs), "segments": segs}
+
+
 def _live_state(m, extra=None):
-    from .models import LiveInterview  # noqa: F401
     total = len(m.plan)
     cur = m.plan[m.pos] if m.status == "active" and m.pos < total else None
     out = {"id": m.id, "job_title": m.job_title, "company": m.company, "track": m.track, "track_name": m.track_name,
@@ -144,11 +150,8 @@ class LiveListStart(APIView):
         LiveInterview.objects.filter(user=request.user, status="active").update(status="done")
         m = LiveInterview.objects.create(user=request.user, job=job, job_title=title, company=company, track=key,
                                          track_name=name, plan=plan)
-        who = f" at {company}" if company else ""
-        greeting = (f"Hi, I'm Mitu, and I'll be your interviewer today for the {title} role{who}. "
-                    f"This takes about ten minutes — {len(plan)} questions, and I may ask a follow-up or two. "
-                    "Answer the way you would in a real interview. Ready? ")
-        return Response(_live_state(m, {"say": greeting + plan[0]["q"]}), status=201)
+        first = (getattr(request.user, "full_name", "") or "").split(" ")[0]
+        return Response(_live_state(m, _speech([*live.greeting(first, title, company), live.ask(plan[0])])), status=201)
 
 
 class LiveDetail(APIView):
@@ -180,11 +183,14 @@ class LiveAnswer(APIView):
                 secs = max(0.0, min(900.0, float(request.data.get("seconds") or 0)))
             except (TypeError, ValueError):
                 secs = 0.0
-            ev = live.score_answer(q, text, secs)
+            rnd = random.Random(f"{m.pk}-{m.pos}-{text[:40]}")
+            want = live.intent(text)
+            if want in live.SIDE:  # they asked for something: answer them, the question stays open
+                return Response(_live_state(m, {**_speech(live.side_reply(want, q, rnd)), "again": want}))
+            ev = live.score_answer(q, "" if want else text, secs)
             m.turns = m.turns + [{"id": q["id"], "q": q["q"], "kind": q["kind"], "parent": q.get("parent"),
                                   "m": q["m"], "answer": text.strip(), "seconds": round(secs, 1), "eval": ev}]
-            rnd = random.Random(f"{m.pk}-{m.pos}")
-            say = live.reaction(ev, rnd)
+            say = live.reaction(ev, rnd, text, want)
             fu = live.follow_up(q, ev) if m.followups < live.MAX_FOLLOWUPS and q["kind"] != "followup" else None
             plan = list(m.plan)
             if fu:
@@ -195,24 +201,28 @@ class LiveAnswer(APIView):
             m.pos += 1
             if m.pos >= len(m.plan):
                 _live_finish(m)
-                say += " " + m.report["spoken"]
+                say += live.spoken_report(m.report)
             else:
                 nxt = m.plan[m.pos]
-                lead = "" if nxt["kind"] == "followup" else rnd.choice(["Next question. ", "Moving on. ", "Okay, next. ", ""])
-                if nxt["kind"] == "closing":
-                    lead = "We're almost done. "
-                say += " " + lead + nxt["q"]
+                if nxt.get("push"):
+                    say = [live.PUSH[m.pos % len(live.PUSH)]]
+                elif nxt["kind"] == "closing":
+                    say.append(live.LAST_LEAD)
+                elif nxt["kind"] != "followup":
+                    say.append(rnd.choice(live.LEADS))
+                say.append(live.ask(nxt))
             m.save()
-        return Response(_live_state(m, {"say": say.strip(), "last": {"score": ev["score"], "covered": ev["covered"], "missed": ev["missed"]}}))
+        return Response(_live_state(m, {**_speech(say), "last": {"score": ev["score"], "covered": ev["covered"], "missed": ev["missed"]}}))
 
 
 class LiveEnd(APIView):
     """POST → end early; the report covers the questions answered so far."""
 
     def post(self, request, pk):
+        from . import live
         from .models import LiveInterview
         m = get_object_or_404(LiveInterview, pk=pk, user=request.user)
         if m.status != "done":
             _live_finish(m)
             m.save()
-        return Response(_live_state(m, {"say": m.report["spoken"]}))
+        return Response(_live_state(m, _speech(live.spoken_report(m.report))))

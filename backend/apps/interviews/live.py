@@ -2,7 +2,9 @@
 
 Flow: intro → 4–5 role questions (easy → deep) → one question about the job post's own skills → one behavioural →
 closing. The interviewer reacts to each answer in one short line, and when an answer misses the key ideas it asks
-ONE follow-up on the most important missed idea (at most two follow-ups per interview), like a human would.
+ONE follow-up on the most important missed idea (at most three follow-ups per interview), like a human would.
+It is a conversation: "can you repeat that?", "I don't understand", "give me a hint", "one moment" and "I don't know"
+are understood and answered (see `intent`), without using up the question.
 
 Each answer is scored on four things (shown in the report and spoken at the end):
   content        — which of the question's key concepts the answer covered
@@ -20,7 +22,7 @@ FILLERS = re.compile(r"\b(um+|uh+|er+|hmm+|like|you know|basically|actually|lite
 HEDGES = re.compile(r"\b(i('m| am) not sure|i don'?t know|maybe|i guess|i think maybe|probably not|no idea|i forgot)\b", re.I)
 EXAMPLE = re.compile(r"\b(for example|for instance|in my (project|internship|thesis|job|club)|i (built|made|led|used|did|created|trained|designed|wrote|organized|analy[sz]ed)|we (built|used|made)|e\.g\.)\b", re.I)
 NUMBER = re.compile(r"\d|\b(one|two|three|four|five|ten|hundred|thousand|percent|lakh|crore)\b", re.I)
-MAX_FOLLOWUPS = 2
+MAX_FOLLOWUPS = 3
 
 
 # ------------------------------------------------------------------ picking the questions
@@ -36,6 +38,11 @@ def pick_track(title, text="", major=""):
     return {"CSE": "software", "EEE": "electrical", "BBA": "general"}.get(major, "general")
 
 
+# job titles and skill names can't be recorded beforehand: the recording points at the screen, where they are written
+SKILL_Q_SPOKEN = ("This role asks for the skill you can see on your screen. Tell me about a time you used it. "
+                  "What did you do, and what was the result?")
+
+
 def _job_skill_questions(job_text, track_key, rnd, n=1):
     """Questions about the skills THIS job post asks for that the role bank didn't already cover."""
     try:
@@ -49,6 +56,7 @@ def _job_skill_questions(job_text, track_key, rnd, n=1):
     for t in terms[:n]:
         p = pretty(t)
         out.append({"q": f"This role asks for {p}. Tell me about a time you used {p} — what did you do, and what was the result?",
+                    "spoken": SKILL_Q_SPOKEN,
                     "c": {f"{p} itself": [t.lower()], "a real example": ["project", "internship", "course", "built", "used it", "when i"],
                           "how you used it": ["i used", "i built", "i wrote", "i set", "i made", "i analy", "i designed", "with"],
                           "the result": ["result", "improved", "saved", "finished", "%", "users", "grade", "faster"]},
@@ -124,35 +132,139 @@ def score_answer(q, text, seconds=0):
             "covered": covered, "missed": missed, "words": words, "wpm": wpm, "fillers": fillers, "empty": False}
 
 
+# ------------------------------------------------------------------ what the candidate wants (not every reply is an answer)
+INTENTS = [  # (name, longest reply it can be, pattern)
+    ("repeat", 16, re.compile(r"\b(repeat|pardon|come again|one more time|say (that|it|this) again|didn'?t (hear|catch|get) (you|that|it|the)|"
+                              r"what was the question|abar bol(o|en|un)|again please)\b", re.I)),
+    ("hint", 14, re.compile(r"\b(hint|help me (out|with)|any clue)\b", re.I)),
+    ("clarify", 16, re.compile(r"\b(what do you mean|(don'?t|do not|didn'?t) (understand|follow)|not clear|clarify|rephrase|"
+                               r"explain (the|this|that|your) question|bujhi ?ni|bujhlam na)\b", re.I)),
+    ("wait", 14, re.compile(r"\b(give me (a|one|some) (second|sec|minute|moment|time)|(just )?(a|one) (second|sec|minute|moment)( please)?$|"
+                            r"let me think|hold on|wait (a|one)|ektu (time|somoy|wait))\b", re.I)),
+    ("skip", 9, re.compile(r"\b(skip|next question|pass on this|move on)\b", re.I)),
+    ("dontknow", 12, re.compile(r"\b(i (really )?(don'?t|do not) know|no idea|never (heard|learned|learnt|studied)|can'?t answer|jani na)\b", re.I)),
+    ("hello", 9, re.compile(r"^\W*(hi|hello|hey|salam|assalamu ?alaikum)\b|how are you|can you hear me|are you there", re.I)),
+]
+
+
+def intent(text):
+    """What a short reply is asking for, or None when it is an answer."""
+    text = (text or "").strip()
+    n = len(text.split())
+    for name, longest, rx in INTENTS:
+        if 0 < n <= longest and rx.search(text):
+            return name
+    return None
+
+
 # ------------------------------------------------------------------ the interviewer's voice
-def _join(xs):
-    xs = list(xs)
-    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+def said(label):
+    """A concept label from the question bank, as words someone would say."""
+    for a, b in ((" / ", " or "), ("/", " or "), (" + ", " and "), (" = ", ", meaning "), (" − ", " minus "), (" → ", " to ")):
+        label = label.replace(a, b)
+    return label
 
 
-def reaction(ev, rnd):
-    """One short spoken line after an answer — warm but honest, never a full verdict mid-interview."""
+def _about(q, label):
+    line = f"Can you tell me about {said(label)}?"
+    return (line, "Can you tell me about that skill itself?") if q.get("kind") == "job" and label.endswith(" itself") else line
+
+
+def ask(q):
+    """The question as a spoken line."""
+    return (q["q"], q["spoken"]) if q.get("spoken") else q["q"]
+
+
+GREETING_2 = ["We have about ten minutes, so just talk to me the way you would in a real interview.",
+              "If you need me to repeat something, or you want a hint, just ask."]
+
+
+def greeting(first_name, title, company):
+    who = f" at {company}" if company else ""
+    return [(f"Hi {first_name}, I'm Mitu. It's really nice to meet you.", "Hi, I'm Mitu. It's really nice to meet you.") if first_name
+            else "Hi, I'm Mitu. It's really nice to meet you.",
+            (f"I'll be interviewing you today for the {title} role{who}.", "I'll be interviewing you today, for the role you can see on your screen."),
+            *GREETING_2]
+
+
+SIDE = {  # replies that keep the same question open
+    "repeat": ["Of course. Here it is again.", "Sure, let me say that again."],
+    "clarify": ["Sure, let me put it another way. I'm not looking for a perfect definition.", "Good question. Explain it as if I'm new to the topic."],
+    "wait": ["Take your time, I'm listening.", "Of course, no rush. Start whenever you're ready."],
+    "hint": ["Sure, here's a small hint.", "Okay, let me help you a little."],
+    "hello": ["I can hear you well. Whenever you're ready, go ahead.", "Hello! I'm right here. Take a breath, and go ahead."],
+}
+DONT_KNOW = ["That's completely fine, and thank you for being honest.", "No problem at all. Saying so is better than guessing."]
+SKIP = ["Sure, let's leave that one.", "Okay, no problem. We'll skip it."]
+EMPTY = ["I didn't catch an answer there. That's okay, let's keep going.", "No problem, let's move on."]
+GREAT = ["That's a really clear answer.", "Nice, I followed all of that.", "Great, you know this well."]
+GREAT_EXAMPLE = ["I like that you gave me a real example.", "Good, that example made it easy to picture."]
+GREAT_NUMBER = "And it helps that you put a number on it."
+GOOD = ["Okay, I got the main idea.", "Alright, that makes sense.", "Mm-hmm, fair enough."]
+WEAK = ["Alright, thank you.", "Okay, thanks for trying that one.", "Got it, thank you."]
+UNSURE = "You sounded a little unsure there. Trust yourself, you're doing fine."
+SHORT = "Can you tell me a bit more about that? Maybe with an example from your own work."
+PUSH = ["Let me push a little on that.", "I'd like to go one step deeper.", "Hmm, one more thing on this."]
+LEADS = ["Next question.", "Let's move on.", "Okay, here's the next one.", ""]
+LAST_LEAD = "We're almost done."
+
+
+def side_reply(kind, q, rnd):
+    """What Mitu says when the candidate asked for something instead of answering."""
+    lines = [rnd.choice(SIDE[kind])]
+    if kind == "hint":
+        labels = list(q["c"])[:2]
+        lines += ["Think about these points."] + [_about(q, x) for x in labels]
+    elif kind in ("repeat", "clarify"):
+        lines.append(ask(q))
+    return lines
+
+
+def reaction(ev, rnd, text="", kind=None):
+    """What she says right after an answer: short, about THIS answer, honest, never a full verdict mid-interview. → lines"""
+    if kind == "dontknow":
+        return [rnd.choice(DONT_KNOW)]
+    if kind == "skip":
+        return [rnd.choice(SKIP)]
     if ev["empty"]:
-        return rnd.choice(["I didn't catch an answer there — that's okay, let's keep going.",
-                           "No problem, let's move on."])
+        return [rnd.choice(EMPTY)]
     s = ev["score"]
     if s >= 75:
-        good = ev["covered"][:2]
-        return rnd.choice([f"Good — you covered {_join(good)} clearly.", "Nice, that's a clear answer.",
-                           f"Great, I liked how you explained {good[0]}." if good else "Great answer."])
+        out = []
+        if ev["covered"] and rnd.random() < 0.5 and not ev["covered"][0].endswith(" itself"):
+            out.append(f"You explained {said(rnd.choice(ev['covered'][:3]))} well.")
+        elif EXAMPLE.search(text):
+            out.append(rnd.choice(GREAT_EXAMPLE))
+        else:
+            out.append(rnd.choice(GREAT))
+        if NUMBER.search(text) and len(text.split()) > 40 and rnd.random() < 0.5:
+            out.append(GREAT_NUMBER)
+        return out
     if s >= 50:
-        return rnd.choice(["Okay, I got the main idea.", "Alright, thanks — that makes sense.", "Fair enough."])
-    return rnd.choice(["Alright, thank you.", "Okay, let's move on.", "Thanks, noted."])
+        return [rnd.choice(GOOD)]
+    return [UNSURE] if len(HEDGES.findall(text)) >= 2 else [rnd.choice(WEAK)]
 
 
 def follow_up(q, ev):
-    """A follow-up on the most important missed concept, or None."""
-    if ev["empty"] or ev["content"] >= 70 or not ev["missed"] or q.get("kind") in ("closing",):
+    """A follow-up on the most important missed concept (or "tell me more" after a very short answer), or None."""
+    if ev["empty"] or q.get("kind") in ("closing",):
+        return None
+    if ev["words"] < 15 and ev["content"] < 100:
+        return {"q": SHORT, "c": q["c"], "m": q["m"], "d": q.get("d", 2), "kind": "followup", "parent": q["id"]}
+    if ev["content"] >= 70 or not ev["missed"]:
         return None
     m = ev["missed"][0]
-    said = m.replace(" / ", " or ").replace(" + ", " and ").replace(" = ", ", meaning ")
-    return {"q": f"Let me push a little on that — can you tell me about {said}? How does it come in here?",
-            "c": {m: q["c"][m]}, "m": q["m"], "d": q.get("d", 2), "kind": "followup", "parent": q["id"]}
+    line = _about(q, m)
+    out = {"q": line if isinstance(line, str) else line[0], "c": {m: q["c"][m]}, "m": q["m"], "d": q.get("d", 2),
+           "kind": "followup", "parent": q["id"], "push": True}
+    if not isinstance(line, str):
+        out["spoken"] = line[1]
+    return out
+
+
+def _join(xs):
+    xs = list(xs)
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
 # ------------------------------------------------------------------ the final report
@@ -168,11 +280,66 @@ def hire_signal(score):
 
 DIM_TIPS = {
     "content": "Before answering, name the 3–4 key ideas the question is really about, then cover each one in a sentence.",
-    "depth": "Back every answer with one real example from a project, internship or course — and a number if you have one.",
+    "depth": "Back every answer with one real example from a project, internship or course, and a number if you have one.",
     "communication": "Answer in three parts: the point, one example, the result. Pause instead of saying 'um' or 'like'.",
-    "confidence": "Say what you know plainly. If you don't know, say so once and explain how you would find out — no 'maybe I think'.",
+    "confidence": "Say what you know plainly. If you don't know, say so once and explain how you would find out.",
 }
 DIM_NAMES = {"content": "Content", "depth": "Depth & examples", "communication": "Communication", "confidence": "Confidence"}
+
+
+LEVELS = [(85, "That was an excellent interview."), (75, "That was a strong interview."), (60, "That's a solid base to build on."),
+          (40, "That's a real start, with clear things to work on."), (0, "It's early days. Practise a little, and come back to me.")]
+END = "And that's the end of our interview. Thank you, I enjoyed talking with you."
+NO_ANSWERS = "We ended before any answers, so there is no score yet. Try again when you're ready."
+FILLER_LINE = "I also heard quite a few filler words, like um and like. Try a short pause instead."
+SCREEN = "Your full report is on the screen."
+
+
+def _score_line(n):
+    return f"Your interview score is {n} out of 100."
+
+
+def _best_line(name):
+    return f"Your strongest area was {name.lower()}."
+
+
+def _work_line(name):
+    return f"The area to work on is {name.lower()}."
+
+
+def _signal_line(sig):
+    return f"Based on today, my signal would be: {sig.lower()}."
+
+
+def all_lines():
+    """Every line that is known beforehand: what the voice pack records (tools/voice/make_pack.py)."""
+    qs = [bank.INTRO, bank.CLOSING, *bank.BEHAVIOURAL] + [q for t in bank.TRACKS.values() for q in t["questions"]]
+    labels = {lb for q in qs for lb in q["c"]} | {"a real example", "how you used it", "the result"}
+    out = [x if isinstance(x, str) else x[1] for x in greeting("x", "x", "x")] + [q["q"] for q in qs] + [SKILL_Q_SPOKEN]
+    out += [x for v in SIDE.values() for x in v] + DONT_KNOW + SKIP + EMPTY + GREAT + GREAT_EXAMPLE + GOOD + WEAK + PUSH + LEADS
+    out += [GREAT_NUMBER, UNSURE, SHORT, LAST_LEAD, "Think about these points.", "Can you tell me about that skill itself?",
+            END, NO_ANSWERS, FILLER_LINE, SCREEN]
+    for lb in sorted(labels):
+        out += [f"Can you tell me about {said(lb)}?", f"You explained {said(lb)} well."]
+    out += [_score_line(n) for n in range(101)] + [t for _, t in LEVELS] + [_signal_line(hire_signal(n)) for n in (90, 70, 55, 10)]
+    for k, n in DIM_NAMES.items():
+        out += [_best_line(n), _work_line(n), DIM_TIPS[k]]
+    return [x for x in dict.fromkeys(out) if x]
+
+
+def spoken_report(rep):
+    """The report as the lines she says at the end."""
+    if not rep.get("dims"):
+        return [NO_ANSWERS]
+    best = max(rep["dims"], key=lambda x: x["score"])
+    worst = min(rep["dims"], key=lambda x: x["score"])
+    n = rep["overall"]
+    out = [END, _score_line(n), next(t for lo, t in LEVELS if n >= lo), _best_line(best["name"])]
+    if worst["score"] < 70 and worst["key"] != best["key"]:
+        out += [_work_line(worst["name"]), DIM_TIPS[worst["key"]]]
+    if rep.get("fillers", 0) >= 5:
+        out.append(FILLER_LINE)
+    return out + [_signal_line(rep["signal"]), SCREEN]
 
 
 def build_report(turns, track_name, job_title):
@@ -180,7 +347,7 @@ def build_report(turns, track_name, job_title):
     answered = [t for t in turns if t.get("eval")]
     if not answered:
         return {"overall": 0, "signal": "Not yet", "dims": [], "questions": [], "strengths": [], "improve": [],
-                "spoken": "We ended before any answers, so there is no score yet. Try again when you're ready."}
+                "spoken": NO_ANSWERS}
     # a follow-up's answer improves its parent question's content instead of counting twice
     main = [t for t in answered if t["kind"] != "followup"]
     for f in (t for t in answered if t["kind"] == "followup"):
@@ -201,8 +368,6 @@ def build_report(turns, track_name, job_title):
     wpms = [t["eval"]["wpm"] for t in answered if t["eval"].get("wpm")]
     pace = round(sum(wpms) / len(wpms)) if wpms else None
     fillers = sum(t["eval"]["fillers"] for t in answered)
-    best = max(dims, key=lambda x: x["score"])
-    worst = min(dims, key=lambda x: x["score"])
     improve = [{"area": x["name"], "tip": DIM_TIPS[x["key"]]} for x in sorted(dims, key=lambda x: x["score"]) if x["score"] < 70][:3]
     weak_q = sorted((t for t in main if t["kind"] in ("role", "job")), key=lambda t: t["eval"]["score"])[:2]
     for t in weak_q:
@@ -211,16 +376,9 @@ def build_report(turns, track_name, job_title):
     strengths = [x["name"] for x in dims if x["score"] >= 75]
     strong_q = [t["q"] for t in main if t["eval"]["score"] >= 80][:3]
     signal = hire_signal(overall)
-    level = ("an excellent interview" if overall >= 85 else "a strong interview" if overall >= 75 else "a solid base"
-             if overall >= 60 else "a start, with clear things to work on" if overall >= 40 else "early days — practise and come back")
-    spoken = (f"That's the end of the interview. Thank you. Your interview score is {overall} out of 100 — {level}. "
-              f"Your strongest area was {best['name'].lower()}, at {best['score']}. ")
-    if worst["score"] < 70 and worst["key"] != best["key"]:
-        spoken += f"The area to work on is {worst['name'].lower()}: {DIM_TIPS[worst['key']]} "
-    if fillers >= 5:
-        spoken += f"I also counted {fillers} filler words like 'um' and 'like' — try pausing instead. "
-    spoken += f"For a {job_title or track_name} role, my signal would be: {signal.lower()}. Your full report is on the screen."
-    return {"overall": overall, "signal": signal, "dims": dims, "pace": pace, "fillers": fillers, "strengths": strengths,
-            "strong_answers": strong_q, "improve": improve, "spoken": spoken,
+    rep = {"overall": overall, "signal": signal, "dims": dims, "pace": pace, "fillers": fillers, "strengths": strengths,
+            "strong_answers": strong_q, "improve": improve,
             "questions": [{"q": t["q"], "kind": t["kind"], "answer": t.get("answer", ""), "score": t["eval"]["score"],
                            "covered": t["eval"]["covered"], "missed": t["eval"]["missed"], "model": t["m"]} for t in answered]}
+    rep["spoken"] = " ".join(spoken_report(rep))
+    return rep

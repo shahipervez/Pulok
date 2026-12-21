@@ -7,5 +7,6 @@ urlpatterns = [
     path("health/", views.health),
     path("waitlist/", views.waitlist),
     path("videos/", views.videos),
+    path("voice/", views.Voice.as_view()),
     path("guide/", views.guide),
 ]
