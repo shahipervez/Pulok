@@ -18,7 +18,7 @@ class CompanyMini(serializers.ModelSerializer):
 
     class Meta:
         model = Company
-        fields = ["id", "name", "slug", "city", "industry", "color", "is_partner", "website", "careers_url", "linkedin_jobs_url", "logo", "logo_fallbacks"]
+        fields = ["id", "name", "slug", "city", "industry", "color", "is_partner", "verified", "website", "careers_url", "linkedin_jobs_url", "logo", "logo_fallbacks"]
 
     def get_logo(self, c):
         """Only the company's real logo / site icon (logos.logo_url) — never a drawn placeholder."""

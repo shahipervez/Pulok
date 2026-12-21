@@ -327,6 +327,10 @@
   border-radius: 6px;
   white-space: nowrap;
 }
+.fc-pill-badge.pick {
+  background: #FEF3C7;
+  color: #92400E;
+}
 .fc-pill-badge.full {
   background: #ECFDF5;
   color: #065F46;

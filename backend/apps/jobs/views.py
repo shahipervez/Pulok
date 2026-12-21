@@ -41,8 +41,10 @@ def open_jobs(exp=""):
     # …and within that, jobs you can apply to directly from Sonarhorin first
     return qs.annotate(_where=Case(When(remote=False, then=Value(0)), When(location__icontains=" only", then=Value(2)),
                                    default=Value(1), output_field=IntegerField()),
-                       _direct=Case(When(direct_apply_q(), then=Value(0)), default=Value(1), output_field=IntegerField())
-                       ).order_by("_where", "_direct", "-posted_at")
+                       _direct=Case(When(direct_apply_q(), then=Value(0)), default=Value(1), output_field=IntegerField()),
+                       # jobs the admin added by hand always lead: they fill "Top jobs" on the home page
+                       _top=Case(When(source="admin", then=Value(0)), default=Value(1), output_field=IntegerField())
+                       ).order_by("_top", "_where", "_direct", "-posted_at")
 
 
 class JobListView(APIView):
@@ -316,6 +318,9 @@ class FeaturedCompaniesView(APIView):
         from django.db.models import Count, Q
         from django.utils import timezone
 
+        from apps.console.models import EmployerProfile
+
+        unchecked = set(EmployerProfile.objects.exclude(status="approved").filter(company__verified=False).values_list("company_id", flat=True))
         today = timezone.localdate()
         live = Q(jobs__is_active=True) & (Q(jobs__deadline__isnull=True) | Q(jobs__deadline__gte=today))
         from .logos import logo_fallbacks, logo_url
@@ -327,12 +332,14 @@ class FeaturedCompaniesView(APIView):
                                        remote_jobs=Count("jobs", filter=live & Q(jobs__remote=True), distinct=True),
                                        has_logo=Case(When(logo_blob__isnull=False, then=Value(0)), default=Value(1), output_field=IntegerField()))
               .exclude(name__iendswith="(demo)")
+              # a new employer nobody checked yet appears here only once they have a live job
+              .exclude(open_jobs=0, pk__in=unchecked)
               .filter(Q(open_jobs__gt=0) | Q(featured=True) | Q(auto_import=True, remote_jobs=0) | Q(is_partner=True))
               .order_by("-featured", "has_logo", "-open_jobs", "name")[:150])
         out = [{"id": c.id, "name": c.name, "slug": c.slug, "color": c.color, "industry": c.industry, "city": c.city,
                 "website": c.website, "careers_url": c.careers_url, "linkedin_jobs_url": linkedin_jobs_link(c), "logo": logo_url(c, request), "logo_fallbacks": logo_fallbacks(c),
                 "open_jobs": c.open_jobs,
-                "is_partner": c.is_partner, "featured": c.featured} for c in qs]
+                "is_partner": c.is_partner, "featured": c.featured, "unchecked": c.pk in unchecked} for c in qs]
         return Response(out)
 
 

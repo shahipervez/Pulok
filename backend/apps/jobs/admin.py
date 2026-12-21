@@ -63,6 +63,14 @@ class JobAdmin(ModelAdmin):
     search_fields = ["title", "company__name", "description"]
     autocomplete_fields = ["company"]
 
+    def get_changeform_initial_data(self, request):
+        return {"source": "admin", **super().get_changeform_initial_data(request)}
+
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.posted_by_id:
+            obj.posted_by = request.user
+        super().save_model(request, obj, form, change)
+
 
 @admin.register(JobApplication)
 class JobApplicationAdmin(ModelAdmin):

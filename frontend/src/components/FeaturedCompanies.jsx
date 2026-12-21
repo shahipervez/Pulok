@@ -218,9 +218,9 @@ function CorpCard({ c, L }) {
         <div className="fc-card-title-group">
           <div className="fc-card-name-row">
             <h3 className="fc-card-name" title={c.name}>{clean(c.name)}</h3>
-            <span className="fc-verified-check" title={L ? "ভেরিফায়েড কর্পোরেট অফিস" : "Verified Corporate Office"}>
+            {!c.unchecked && <span className="fc-verified-check" title={L ? "ভেরিফায়েড কর্পোরেট অফিস" : "Verified Corporate Office"}>
               ✓
-            </span>
+            </span>}
           </div>
           <div className="fc-card-meta-row">
             <span className="fc-card-industry">{c.industry || "Corporate"}</span>
@@ -297,6 +297,9 @@ function Row({ items, dir, speed, L }) {
 }
 
 // Interactive Dynamic Job Card
+// posted by an employer account no admin has checked yet → no ✓ next to the name
+const isUnchecked = (job) => job.source === "partner" && !job.company?.verified;
+
 function DynamicJobCard({ job, L, onSelect }) {
   const co = job.company || {};
   const isIntern = job.job_type === "internship";
@@ -319,7 +322,7 @@ function DynamicJobCard({ job, L, onSelect }) {
           </h3>
           <div className="fc-job-sub">
             <span className="fc-job-company-name">{clean(co.name || "Corporate")}</span>
-            <span className="fc-job-vcheck" title={L ? "ভেরিফায়েড কোম্পানি" : "Verified Corporate"}>✓</span>
+            {!isUnchecked(job) && <span className="fc-job-vcheck" title={L ? "ভেরিফায়েড কোম্পানি" : "Verified Corporate"}>✓</span>}
             <span className="fc-job-dot">•</span>
             <span className="fc-job-loc">📍 {job.remote ? (L ? "রিমোট" : "Remote") : (job.location || "Dhaka")}</span>
           </div>
@@ -327,6 +330,7 @@ function DynamicJobCard({ job, L, onSelect }) {
       </div>
 
       <div className="fc-job-pills-row">
+        {job.source === "admin" && <span className="fc-pill-badge pick">{L ? "⭐ টপ জব" : "⭐ Top job"}</span>}
         <span className={`fc-pill-badge ${isIntern ? "intern" : isTrainee ? "trainee" : "full"}`}>
           {typeBadge}
         </span>
