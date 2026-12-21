@@ -4,7 +4,8 @@ import { api, download } from "../api";
 import { useLang } from "../i18n";
 import { confetti, toast } from "../utils";
 import CVHealth from "../components/career/CVHealth";
-import { Aurora, JobPicker, KeywordFlight, Magnetic, ResumePicker, ScoreRing, jobFromId, jobReady } from "../components/career/kit";
+import Thinking from "../components/career/Thinking";
+import { Aurora, JobPicker, Magnetic, ResumePicker, ScoreRing, jobFromId, jobReady } from "../components/career/kit";
 
 const TEMPLATES = [
   ["modern", "Modern", "আধুনিক"],
@@ -451,6 +452,9 @@ export default function Studio() {
   const [template, setTemplate] = useState("modern");
   const [busy, setBusy] = useState(false);
   const [t, setT] = useState(null);
+  const [fresh, setFresh] = useState(null); // a new CV whose reasoning is still being shown
+  const [run, setRun] = useState(0);
+  const thinkRef = useRef(null);
   const [history, setHistory] = useState([]);
   const resultRef = useRef(null);
 
@@ -464,19 +468,22 @@ export default function Studio() {
   }, []);
 
   const ready = resumeId && jobReady(job);
-  const keywords = (job.requirements || "").match(/\b[A-Z][A-Za-z+#.]{1,15}\b/g)?.slice(0, 12) || [];
 
   const go = async () => {
     if (!ready) { toast(L ? "সিভি আর জবের তথ্য দাও" : "Add your CV and the job first"); return; }
-    setBusy(true); setT(null);
+    setBusy(true); setT(null); setFresh(null); setRun((n) => n + 1);
+    setTimeout(() => thinkRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
     try {
-      const [r] = await Promise.all([api("/api/career/tailor/", { method: "POST", body: { ...job, resume_id: resumeId, template } }), new Promise((ok) => setTimeout(ok, 1600))]);
-      setT(r);
+      const [r] = await Promise.all([api("/api/career/tailor/", { method: "POST", body: { ...job, resume_id: resumeId, template } }), new Promise((ok) => setTimeout(ok, 1100))]);
       setHistory((h) => [{ id: r.id, job_title: r.job_title, company: r.company, score: r.analysis?.score_after, created_at: r.created_at }, ...h]);
       setSp({ t: r.id }, { replace: true });
-      setTimeout(() => { resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); confetti(innerWidth * 0.7, 200); }, 120);
-    } catch (e) { toast(e.message); }
-    finally { setBusy(false); }
+      setFresh(r);
+      if (!r.analysis?.thinking) reveal(r);
+    } catch (e) { toast(e.message); setBusy(false); }
+  };
+  const reveal = (r) => {
+    setT(r); setBusy(false);
+    setTimeout(() => { resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); confetti(innerWidth * 0.7, 200); }, 500);
   };
 
   return (
@@ -515,13 +522,11 @@ export default function Studio() {
         </div>
       </section>
 
-      {busy && (
-        <div className="cx-forge" role="status" aria-live="polite">
-          <KeywordFlight words={keywords} active />
-          <div className="cx-forge-doc"><i /><i /><i /><i /><i /><i /><span className="beam" /></div>
-          <p>{L ? "জবের ভাষায় তোমার সিভি সাজাচ্ছি…" : "Re-writing your CV in the job's language…"}</p>
-        </div>
-      )}
+      <div ref={thinkRef}>
+        {(busy || (fresh && t?.id === fresh.id))
+          ? <Thinking key={`run${run}`} steps={fresh?.analysis?.thinking || null} L={L} onDone={() => reveal(fresh)} />
+          : t?.analysis?.thinking && <Thinking key={t.id} steps={t.analysis.thinking} L={L} replay={false} />}
+      </div>
 
       <div ref={resultRef}>{t && <Result t={t} setT={setT} L={L} />}</div>
 

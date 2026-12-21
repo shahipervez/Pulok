@@ -151,7 +151,7 @@ def _items(lines):
                 cur = {"head": "", "bullets": []}
                 items.append(cur)
             cur["bullets"].append(BULLET.sub("", ln).strip())
-        elif cur is not None and not cur["bullets"] and len(ln) < 90 and not YEARISH.fullmatch(ln.strip()):
+        elif cur is not None and not cur["bullets"] and len(ln) < 90 and not (YEARISH.fullmatch(ln.strip()) and YEARISH.search(cur["head"])):
             cur["head"] += " | " + ln  # second header line (e.g. company + dates)
         elif len(ln) >= 90 and cur is not None:
             cur["bullets"].append(ln.strip())
@@ -375,6 +375,32 @@ def _guard_truth(original: dict, tailored: dict, keywords):
     return tailored, warnings
 
 
+WEAK_START = [  # openings that can be made stronger without changing what the line claims
+    (re.compile(r"^(i was |was )?(responsible for|in charge of|tasked with|duties included)\s+", re.I), "Managed "),
+    (re.compile(r"^(i |we )?(helped( to| with)?|assisted( in| with)?)\s+", re.I), "Supported "),
+    (re.compile(r"^(i |we )?(worked on|participated in|was involved in|took part in)\s+", re.I), "Contributed to "),
+    (re.compile(r"^(i|we)\s+(?=[a-z]+ed\b)", re.I), ""),
+]
+
+
+def _stronger(bullet):
+    b = BULLET.sub("", bullet).strip()
+    for rx, verb in WEAK_START:
+        if rx.match(b):
+            b = rx.sub(verb, b, count=1)
+            break
+    return b[:1].upper() + b[1:]
+
+
+SOFT = {"communication", "teamwork", "leadership", "problem solving", "time management", "critical thinking", "attention to detail",
+        "stakeholder management", "english", "bangla", "presentation", "negotiation"}
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def _fallback_tailor(p: dict, job_title: str, company: str, keywords):
     t = json.loads(json.dumps(p))
     matched, missing = keyword_match(p, keywords)
@@ -387,33 +413,41 @@ def _fallback_tailor(p: dict, job_title: str, company: str, keywords):
 
     t["skills"] = sorted(p["skills"], key=skill_rank)[:16]
     for e in t["experience"]:
-        e["bullets"] = sorted(e["bullets"], key=lambda b: -_relevance(b, keywords))[:4]
+        e["bullets"] = [_stronger(b) for b in sorted(e["bullets"], key=lambda b: -_relevance(b, keywords))[:5]]
     t["projects"] = sorted(t["projects"], key=lambda pr: -_relevance(" ".join([pr["name"], pr["tech"], *pr["bullets"]]), keywords))
     for pr in t["projects"]:
-        pr["bullets"] = sorted(pr["bullets"], key=lambda b: -_relevance(b, keywords))[:4]
-    top = [s for s in t["skills"][:4]]
+        pr["bullets"] = [_stronger(b) for b in sorted(pr["bullets"], key=lambda b: -_relevance(b, keywords))[:4]]
+    top = t["skills"][:4]
     t["headline"] = f"{job_title} · " + " · ".join(top[:3]) if top else f"Aspiring {job_title}"
     edu = p["education"][0] if p["education"] else {}
-    who = f'{edu.get("degree") or "recent"} graduate' + (f' from {edu["institution"]}' if edu.get("institution") else "")
+    who = (f'{edu.get("degree") or ""} graduate'.strip() + (f' from {edu["institution"]}' if edu.get("institution") else "")) if edu else "fresher"
+    lead = max(((_relevance(b, keywords), bool(re.search(r"\d", b)), b) for x in t["experience"] + t["projects"] for b in x["bullets"]),
+               default=None)
+    pr, ex = (t["projects"] or [None])[0], (t["experience"] or [None])[0]
     proof = ""
-    if t["projects"]:
-        proof = f' Built the {t["projects"][0]["name"]} project' + (f' using {t["projects"][0]["tech"]}' if t["projects"][0]["tech"] else "") + "."
-    elif t["experience"]:
-        e = t["experience"][0]
-        proof = f' Worked as {e["role"]}' + (f' at {e["org"]}' if e["org"] else "") + "."
-    skills_line = ", ".join(top) if top else "the core skills of this role"
-    t["summary"] = (f"{who[0].upper() + who[1:]} with hands-on experience in {skills_line}.{proof} "
-                    f"Ready to bring this to the {job_title} role" + (f" at {company}." if company else "."))
+    if ex and ex["role"]:
+        proof = f' Worked as {ex["role"]}' + (f' at {ex["org"]}' if ex["org"] else "") + "."
+    if pr and pr["name"]:
+        proof += f' Built {pr["name"]}' + (f' with {pr["tech"]}' if pr["tech"] else "") + "."
+    skills_line = _and(top) if top else "the basics of this role"
+    # their own summary stays the voice of the CV when it already speaks to this job
+    own = p["summary"].strip()
+    t["summary"] = own if own and _relevance(own, keywords) >= 2 else (
+        f"{who[0].upper() + who[1:]} with skills in {skills_line}.{proof} Looking to start as {job_title}" + (f" at {company}." if company else "."))
     name = p["name"] or "[Your name]"
-    t["cover_letter"] = (
-        f"Dear Hiring Team{' at ' + company if company else ''},\n\n"
-        f"I'm applying for the {job_title} position. As a {who}, I have worked with {skills_line}, "
-        f"and I'm excited by the chance to use these skills on your team.{proof}\n\n"
-        f"What draws me to this role is the opportunity to learn quickly and contribute from the first week. "
-        f"I take ownership of my work, ask good questions, and follow through on details.\n\n"
-        f"I would welcome the chance to discuss how I can help{' ' + company if company else ''}. Thank you for your time.\n\n"
-        f"Sincerely,\n{name}"
-    )
+    asks = [pretty(k) for k in matched[:3]]
+    para = [f"Dear Hiring Team{' at ' + company if company else ''},",
+            f"I'm applying for the {job_title} position. {'You are looking for someone who knows ' + _and(asks) + ', and those are skills I already have.' if asks else 'I am a ' + who + ' and I would like to begin my career with this work.'}"]
+    if lead and lead[2]:
+        para.append(f"One example from my own work: {lead[2].rstrip('.')}." + (
+            f" I also built {pr['name']}{' with ' + pr['tech'] if pr['tech'] else ''}." if pr and pr["name"] and lead[2] not in pr["bullets"] else ""))
+    para.append(f"{('My studies, ' + edu['degree'] + (' at ' + edu['institution'] if edu.get('institution') else '') + ', gave me the foundation. ') if edu.get('degree') else ''}"
+                "I learn quickly, I ask questions early, and I finish what I start.")
+    learn = next((k for k in missing if k not in SOFT), None)
+    if learn:
+        para.append(f"I also want to be open: {pretty(learn)} is not on my CV yet, and it is the first thing I would learn for this role.")
+    para += [f"I would be glad to talk about how I can help{' ' + company if company else ''}. Thank you for your time.", f"Sincerely,\n{name}"]
+    t["cover_letter"] = "\n\n".join(para)
     changes = [{"section": "Skills", "what": f"Moved {', '.join(pretty(m) for m in matched[:4]) or 'your most relevant skills'} to the top",
                 "why": "Recruiters and ATS read the first skills first."},
                {"section": "Summary", "what": "Rewrote it for this role", "why": "Names the role and your strongest proof."},
@@ -461,6 +495,9 @@ def tailor(profile: dict, job_title: str, company: str, job_text: str):
         "match_before": match_report(p, job_title, job_text, keywords)["match"], "report": report,
         "changes": changes, "tips": tips, "warnings": warnings,
     }
+    from .thinking import steps
+    analysis["thinking"] = steps(p, content, keywords, report, job_title, company, before, analysis["score_after"],
+                                 analysis["match_before"], warnings)
     return content, analysis, used_ai
 
 

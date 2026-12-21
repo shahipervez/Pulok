@@ -270,3 +270,42 @@ class MockInterviewTests(TestCase):
         d = self.c.post("/api/career/mock/", self.job, format="json").json()
         self.assertEqual(d["config"]["mcq_seconds"], 10)
         self.assertEqual(d["progress"]["open_total"], 0)
+
+
+class ThinkingTests(TestCase):
+    CV = """Rahim Uddin
+SKILLS
+HTML, SQL, Excel, Power BI
+EXPERIENCE
+Intern, ACI Limited
+Jan 2025 - Jun 2025
+- Responsible for weekly sales reports in Excel for 12 territories
+PROJECTS
+Bus App (React)
+- We built a booking app used by 300 students
+Sales Dashboard (Power BI, SQL)
+- Worked on a dashboard that shows monthly sales
+EDUCATION
+BSc in CSE, IUBAT, 2025
+"""
+
+    def test_dates_on_their_own_line_belong_to_the_job_above(self):
+        e = services.heuristic_profile(self.CV)["experience"]
+        self.assertEqual([(x["role"], x["org"], x["period"]) for x in e], [("Intern", "ACI Limited", "Jan 2025 - Jun 2025")])
+
+    def test_steps_say_what_really_happened(self):
+        p = services.heuristic_profile(self.CV)
+        content, analysis, _ = services.tailor(p, "Data Analyst", "Pathao", "- Strong SQL and Excel\n- Power BI dashboards\n- Tableau")
+        th = {s["k"]: s for s in analysis["thinking"]}
+        self.assertEqual(list(th), ["read", "job", "compare", "plan", "write", "check"])
+        self.assertIn("Tableau", " ".join(th["compare"]["lines"]))
+        self.assertTrue(th["check"]["ok"], th["check"])
+        self.assertNotIn("Tableau", content["skills"])
+        self.assertEqual(content["projects"][0]["name"], "Sales Dashboard")
+        self.assertEqual(content["experience"][0]["bullets"][0], "Managed weekly sales reports in Excel for 12 territories")
+
+    def test_invented_facts_are_caught(self):
+        from .thinking import invented
+        p = services.heuristic_profile(self.CV)
+        bad = {**p, "summary": "Grew revenue 45% with Tableau"}
+        self.assertEqual(invented(p, bad, "Analyst", ""), (["45"], ["tableau"]))
