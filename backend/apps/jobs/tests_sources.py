@@ -241,6 +241,37 @@ class NextJobzTests(TestCase):
         with mock.patch.dict(os.environ, {"ENABLE_NEXTJOBZ": "0"}):
             self.assertIn("off", import_nextjobz(fetch=fetch)["error"])
 
+    def test_stops_on_time_and_starts_further_along(self):
+        import time
+        from .nextjobz import import_nextjobz
+        fetch, calls = self.fake()
+        s = import_nextjobz(fetch=fetch, sleep=lambda s: None, stop_at=time.monotonic() - 1)
+        self.assertEqual((s["created"], s["error"]), (0, ""))
+        self.assertFalse(any("/jobs/" in c and "IJOB" in c for c in calls))
+        fetch, calls = self.fake()
+        import_nextjobz(max_pages=1, fetch=fetch, sleep=lambda s: None, start=3)  # 3 wraps round to the second of two
+        self.assertEqual([c for c in calls if "IJOB" in c], ["https://nextjobz.com.bd/jobs/junior-accounts-officer-chattogram-IJOB202680900"])
+
+    def test_import_cycle_gives_nextjobz_the_time_left_and_always_runs_autopilot(self):
+        import io
+        from unittest import mock
+        from django.core.management import call_command
+        order = []
+        with mock.patch("apps.jobs.ats.import_all", side_effect=lambda: order.append("portals") or [{"created": 2}]), \
+                mock.patch.multiple("apps.jobs.scheduler", _feeds=mock.Mock(return_value=[]), _teletalk=mock.Mock(return_value=[]),
+                                    _careerjet=mock.Mock(return_value=[]), _remote_boards=mock.Mock(return_value=[]),
+                                    _nextjobz=mock.DEFAULT, _company_upkeep=mock.DEFAULT) as m, \
+                mock.patch("apps.autopilot.services.morning_run", side_effect=lambda: order.append("autopilot") or 0):
+            m["_nextjobz"].return_value = []
+            out = io.StringIO()
+            call_command("import_cycle", minutes=5, stdout=out)
+            self.assertIn("company portals: +2 new", out.getvalue())
+            self.assertIsNotNone(m["_nextjobz"].call_args.kwargs["stop_at"])
+            m["_nextjobz"].reset_mock()
+            call_command("import_cycle", minutes=-1, stdout=io.StringIO())  # no time at all
+            m["_nextjobz"].assert_not_called()
+        self.assertEqual(order, ["portals", "autopilot", "autopilot"])
+
     def test_unstated_experience_is_not_claimed(self):
         from .nextjobz import parse_job_page
         info = parse_job_page("<title>Sous Chef at Zen Restaurant – Dhaka | NextJobz</title><body>Cook great food.</body>")

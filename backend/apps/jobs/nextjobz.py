@@ -139,7 +139,7 @@ def _company(name):
     return Company.objects.create(name=name, slug=slug, industry="")
 
 
-def import_nextjobz(max_pages=1500, fetch=A.http, sleep=time.sleep, now=None):
+def import_nextjobz(max_pages=1500, fetch=A.http, sleep=time.sleep, now=None, stop_at=None, start=0):
     """One polite pass: read the sitemap, fetch pages we don't have yet (or that changed), close vanished jobs."""
     now = now or timezone.now()
     stats = {"feed": "NextJobz", "created": 0, "updated": 0, "closed": 0, "skipped": 0, "listed": 0, "error": ""}
@@ -168,12 +168,17 @@ def import_nextjobz(max_pages=1500, fetch=A.http, sleep=time.sleep, now=None):
         ext = PREFIX + code
         if ext not in have:
             todo.append((url, ext, mod))
+    if todo and start:
+        # most pages have no way to apply by e-mail and are not saved, so they come up as "new" every time: begin
+        # further along on each run, or the same first pages would be read for ever and the rest never
+        start %= len(todo)
+        todo = todo[start:] + todo[:start]
     done = 0
     from . import scheduler
     if todo:
         log.info("NextJobz: %d jobs listed, %d new to read (~%d min)", len(entries), len(todo), len(todo) * (delay + 1) // 60 + 1)
     for url, ext, mod in todo:
-        if done >= max_pages:
+        if done >= max_pages or (stop_at and time.monotonic() >= stop_at):
             break
         if not rp.can_fetch(agent, url):
             stats["skipped"] += 1
@@ -223,7 +228,7 @@ def import_nextjobz(max_pages=1500, fetch=A.http, sleep=time.sleep, now=None):
     return stats
 
 
-def recheck_apply(max_pages=300, fetch=None, sleep=time.sleep):
+def recheck_apply(max_pages=300, fetch=None, sleep=time.sleep, stop_at=None):
     """Jobs imported before e-mail detection existed: read their page once more for a "send your CV to …" address,
     so they get direct apply from Sonarhorin. Robots.txt and the crawl delay are respected; each job is read once."""
     fetch = fetch or A.http
@@ -240,6 +245,8 @@ def recheck_apply(max_pages=300, fetch=None, sleep=time.sleep):
     delay = max(1.5, float(rp.crawl_delay(agent) or 0))
     qs = Job.objects.filter(external_id__startswith=PREFIX, is_active=True, apply_checked_at__isnull=True).order_by("-posted_at")
     for job in qs[:max_pages]:
+        if stop_at and time.monotonic() >= stop_at:
+            break
         if stats["checked"]:
             sleep(delay)
         stats["checked"] += 1

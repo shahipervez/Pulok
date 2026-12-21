@@ -136,15 +136,15 @@ def _first_fill_needed():
 
 
 
-def _nextjobz():
+def _nextjobz(stop_at=None, start=0):
     """NextJobz public job sitemap (robots.txt respected) — every new job page; capped per cycle once the site is full."""
     try:
         from apps.jobs.nextjobz import import_nextjobz
         cap = int(os.environ.get("NEXTJOBZ_PAGES_PER_RUN", "1500"))
-        out = [import_nextjobz(max_pages=cap)]
+        out = [import_nextjobz(max_pages=cap, stop_at=stop_at, start=start)]
         if not _first_fill_needed():  # older jobs: look once for the employer's "send your CV to …" address
             from apps.jobs.nextjobz import recheck_apply
-            out.append(recheck_apply(max_pages=int(os.environ.get("NEXTJOBZ_RECHECK_PER_RUN", "300"))))
+            out.append(recheck_apply(max_pages=int(os.environ.get("NEXTJOBZ_RECHECK_PER_RUN", "300")), stop_at=stop_at))
         return out
     except Exception as e:
         log.error("NextJobz import failed: %s", e)
