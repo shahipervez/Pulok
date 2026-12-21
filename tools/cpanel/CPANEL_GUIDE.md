@@ -23,11 +23,10 @@ MySQL is not supported. The secret key is made for you on the first start (`secr
 - Python version: 3.12 (or the newest from 3.10 up)
 - Application root: `sonarhorin`
 - Application URL: your domain
-- Application startup file: `passenger_wsgi.py`
+- Application startup file: `sonarhorin_wsgi.py` (not `passenger_wsgi.py`: cPanel writes its own file with that name)
 - Application Entry point: `application`
 
-Press **Create**. Then check that `sonarhorin/passenger_wsgi.py` still mentions `config.cpanel`. If cPanel replaced
-it with its own sample, extract the zip again.
+Press **Create**.
 
 ## 4. Install and start
 1. On the app's page, under **Configuration files**, add `requirements.txt` and press **Run Pip Install**.

@@ -1,4 +1,4 @@
-"""cPanel (Phusion Passenger) starts the website from this file. Leave it as it is; your settings go in settings.env."""
+"""The website starts from here: cPanel's own passenger_wsgi.py loads this file. Your settings go in settings.env."""
 import os
 import sys
 
