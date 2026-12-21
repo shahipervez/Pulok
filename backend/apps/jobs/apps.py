@@ -18,6 +18,8 @@ class JobsConfig(AppConfig):
             return
         if os.environ.get("VERCEL"):  # serverless: no background threads — Vercel Cron calls /api/cron/daily/ instead
             return
+        if os.environ.get("NO_SCHEDULER"):  # cPanel: a cron job runs import_cycle (see tools/cpanel)
+            return
 
         try:
             from . import scheduler

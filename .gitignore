@@ -22,3 +22,4 @@ backend/db.sqlite3-*
 test-results/
 playwright-report/
 coverage/
+dist-cpanel/

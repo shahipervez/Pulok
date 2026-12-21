@@ -22,3 +22,4 @@ frontend/playwright-report/
 frontend/coverage/
 frontend/.env.e2e.local
 backend/.env.neon*
+dist-cpanel/
