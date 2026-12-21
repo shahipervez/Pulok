@@ -322,7 +322,7 @@ class SkillStartView(APIView):
             return Response({"detail": err}, status=400 if key in TRACKS else 404)
         t = TRACKS[key]
         return Response({"id": a.id, "track": key, "track_name": t["name"], "emoji": t["emoji"], "hue": t["hue"],
-                         "questions": skills.public_questions(a), "answers": a.answers or {},
+                         "questions": skills.public_questions(a), "answers": a.answers or {}, "voice": skills.voice_script(a),
                          "seconds_left": max(0, int((a.expires_at - timezone.now()).total_seconds()))})
 
 

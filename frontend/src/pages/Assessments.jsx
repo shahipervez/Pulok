@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import AssessTalk from "../components/AssessTalk";
 import { useLang } from "../i18n";
 import { confetti, toast } from "../utils";
 import "../styles/assessments.css";
@@ -9,7 +10,7 @@ import "../styles/assessments.css";
 /**
  * SKILL ASSESSMENTS
  *   /assessments             — the tracks (ML, GenAI, Data Science, Backend …) with your best badge
- *   /assessments/:key/take   — 12 questions, 15 minutes on the server's clock, keyboard 1–4, review before submit
+ *   /assessments/:key/take   — 12 questions, 15 minutes on the server's clock, by tap, keyboard or voice (AssessTalk), review before submit
  *   /assessments/result/:id  — your score, percentile on a bell curve, topic breakdown, LinkedIn share, answer review
  *   /assessments/r/:code     — the public result people see from LinkedIn
  */
@@ -78,6 +79,7 @@ export function AssessmentTake() {
   const [left, setLeft] = useState(0);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(-1); // the option Mitu is reading right now
   const sentRef = useRef(false);
   const store = (id) => `sh_as_${id}`;
 
@@ -124,6 +126,7 @@ export function AssessmentTake() {
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
       const q = t.questions[i];
       if (/^[1-4]$/.test(e.key)) choose(q.id, Number(e.key) - 1);
+      if (/^[a-d]$/i.test(e.key) && !e.metaKey && !e.ctrlKey) choose(q.id, "abcd".indexOf(e.key.toLowerCase()));
       if (e.key === "ArrowRight" || e.key === "Enter") setI((x) => (x < t.questions.length - 1 ? x + 1 : (setReview(true), x)));
       if (e.key === "ArrowLeft") setI((x) => Math.max(0, x - 1));
     };
@@ -146,20 +149,25 @@ export function AssessmentTake() {
             className={`${k === i && !review ? "on" : ""} ${ans[x.id] != null ? "done" : ""}`} />))}</div>
         <span className={`as-timer ${left < 60 ? "low" : ""}`}>⏱ {mm}</span>
       </header>
+      {t.voice && (
+        <div className="at-wrap"><AssessTalk L={L} script={t.voice} q={q} i={i} total={t.questions.length} review={review} onReading={setReading}
+          onPick={(k) => choose(q.id, k)} onNext={() => (i < t.questions.length - 1 ? setI(i + 1) : setReview(true))}
+          onBack={() => (review ? setReview(false) : setI(Math.max(0, i - 1)))} onSubmit={() => submit(false)} /></div>
+      )}
       {!review ? (
         <section className="as-q" key={q.id}>
           <p className="as-meta">{L ? "প্রশ্ন" : "Question"} {i + 1}/{t.questions.length} · {q.topic} · {"●".repeat(q.difficulty)}{"○".repeat(3 - q.difficulty)}</p>
           <h2>{q.text}</h2>
           <div className="as-opts">{q.options.map((o, k) => (
-            <button key={k} type="button" className={ans[q.id] === k ? "on" : ""} onClick={() => choose(q.id, k)}>
-              <i>{k + 1}</i><span>{o}</span></button>))}</div>
+            <button key={k} type="button" className={`${ans[q.id] === k ? "on" : ""} ${reading === k ? "say" : ""}`} onClick={() => choose(q.id, k)}>
+              <i>{"ABCD"[k]}</i><span>{o}</span></button>))}</div>
           <div className="as-nav">
             <button type="button" className="as-ghost" disabled={i === 0} onClick={() => setI(i - 1)}>← {L ? "আগের" : "Back"}</button>
             {i < t.questions.length - 1
               ? <button type="button" className="as-next" onClick={() => setI(i + 1)}>{L ? "পরের" : "Next"} →</button>
               : <button type="button" className="as-next" onClick={() => setReview(true)}>{L ? "রিভিউ" : "Review"} →</button>}
           </div>
-          <small className="as-hint">{L ? "কীবোর্ড: ১–৪ বেছে নাও, ← → সরাও" : "Keyboard: 1–4 to choose, ← → to move"}</small>
+          <small className="as-hint">{L ? "কীবোর্ড: A–D বা ১–৪ বেছে নাও, ← → সরাও" : "Keyboard: A–D or 1–4 to choose, ← → to move"}</small>
         </section>
       ) : (
         <section className="as-q">

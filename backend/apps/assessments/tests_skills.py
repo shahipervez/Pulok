@@ -84,3 +84,12 @@ class SkillTests(TestCase):
         self.assertEqual(p["value"], 99)
         mine.score = 40
         self.assertEqual(skills.percentile(mine)["value"], 51)
+
+    def test_voice_reads_the_options_in_the_shown_order_and_gives_nothing_away(self):
+        d = self.c.post("/api/assessments/skills/ml/start/").data
+        for q in d["questions"]:
+            said = [x["text"] for x in d["voice"]["questions"][q["id"]]]
+            self.assertEqual(said[0], q["text"])
+            self.assertEqual(said[1::2], ["A.", "B.", "C.", "D."])
+            self.assertEqual(said[2::2], [" ".join(o.split()) for o in q["options"]])
+        self.assertNotIn("correct", str(d["voice"]["lines"]).lower())

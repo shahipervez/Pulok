@@ -74,6 +74,41 @@ def start(user, track_key):
     return a, None
 
 
+# What Mitu says while she runs a test by voice. She never hints whether an answer is right.
+VOICE = {
+    "hello": "Hi, I'm Mitu. I'll read each question, and you just say A, B, C or D. You can also say repeat, skip, or go back. Let's start.",
+    "back": "Welcome back. Let's carry on.",
+    "A": "Okay, A.", "B": "Okay, B.", "C": "Okay, C.", "D": "Okay, D.",
+    "next": "Next question.", "last": "Here is the last one.",
+    "skip": "No problem, we'll skip it. You can come back to it.",
+    "huh": "Sorry, I didn't catch that. Was it A, B, C or D?",
+    "think": "Take your time. Tell me when you're ready.",
+    "nohint": "I can't give hints in a test, but I can read it again.",
+    "review": "That was the last question. Say submit when you're ready, or go back to check an answer.",
+    "submit": "Great, submitting your answers now.",
+}
+LETTERS = "ABCD"
+
+
+def voice_script(a):
+    """The spoken version of an attempt: {lines: {name: segment}, questions: {id: [segment…]}}."""
+    from apps.core.voice import segment
+    letters = [segment(f"{x}.") for x in LETTERS]
+    qs = {}
+    for qid in a.question_ids:
+        q = QMAP[qid]
+        qs[qid] = [segment(q["text"])] + [s for n, i in enumerate(a.option_orders[qid]) for s in (letters[n], segment(q["options"][i]))]
+    return {"lines": {k: segment(v) for k, v in VOICE.items()}, "questions": qs}
+
+
+def all_lines():
+    """Everything the voice pack records for the assessments (tools/voice/make_pack.py)."""
+    out = [*VOICE.values(), *[f"{x}." for x in LETTERS]]
+    for q in QMAP.values():
+        out += [q["text"], *q["options"]]
+    return list(dict.fromkeys(out))
+
+
 def public_questions(a):
     out = []
     for qid in a.question_ids:

@@ -25,7 +25,7 @@ export default function Learn() {
   const [msgs, setMsgs] = useState(saved?.msgs || []);
   const [rm, setRm] = useState(saved?.rm || null);
   const [sugg, setSugg] = useState(saved?.sugg || []);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => { const q = new URLSearchParams(location.search).get("q"); return q ? `Roadmap for ${q}` : ""; }); // from Autopilot's skill gaps
   const [busy, setBusy] = useState(false);
   const [paths, setPaths] = useState(null);
   const [mine, setMine] = useState(null);
