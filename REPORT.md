@@ -41,6 +41,6 @@ See `INVENTORY.md`: 42 frontend routes, 140 frontend modules, 164 API endpoints,
 1. **Performance < 85**: the global CSS (~480 KB, mostly `v3.css`) blocks first paint. Splitting it per page is a larger refactor.
 2. **Coverage < 80 %**: most of `src/` is canvas/animation code; reaching 80 % needs many more interaction tests.
 3. **Email**: no SMTP set (`EMAIL_*`) — password-reset and alert emails are not delivered. Add SMTP credentials in Vercel.
-4. **Admin account**: none exists in the live database yet — finish `createsuperuser` in the "admin setup" terminal tab.
+4. ~~Admin account~~: done on 2026-12-21, one admin exists in the live database.
 5. **Job import every 30 min**: `.github/workflows/import-jobs.yml` is not pushed; run `gh auth refresh -h github.com -s workflow` and add the `NEON_DATABASE_URL` secret.
 6. Dev-only npm advisories (Vite 5 / esbuild dev server); production dependencies have 0.
