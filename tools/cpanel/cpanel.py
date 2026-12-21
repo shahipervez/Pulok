@@ -49,6 +49,16 @@ from .settings import *  # noqa: E402,F401,F403
 
 ROOT_URLCONF = "config.cpanel_urls"
 
+if DATABASES["default"]["ENGINE"].endswith("sqlite3"):  # noqa: F405
+    # WAL: visitors can keep reading while the job import writes. IMMEDIATE: a busy database makes a writer wait its
+    # turn (up to timeout) instead of failing half way. temp_store: shared hosts limit disk speed (1 MB/s on some), so
+    # sorting the job list in a temporary file took 5 seconds; in memory it is instant.
+    DATABASES["default"]["OPTIONS"] = {  # noqa: F405
+        "timeout": 30, "transaction_mode": "IMMEDIATE",
+        "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; "
+                        "PRAGMA temp_store=MEMORY; PRAGMA cache_size=-16000;",
+    }
+
 # Other things on the same domain (webmail, cpanel, other subdomains) may not have HTTPS: don't force it on them.
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
 SECURE_HSTS_PRELOAD = False

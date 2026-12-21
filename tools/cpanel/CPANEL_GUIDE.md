@@ -38,10 +38,19 @@ Press **Create**.
 If `public_html` has an old `index.html` or `index.php`, rename it, or it may show instead of the site.
 Turn on HTTPS first (**SSL/TLS Status > Run AutoSSL**): signing in needs it.
 
+### Make it fast (do this once, and after every new version)
+Shared hosting runs only a few Python processes, so let the web server send the pictures and scripts:
+1. Copy everything in `sonarhorin/web` except the `stories` folder into `public_html`.
+2. Copy `sonarhorin/web/stories` to `public_html/story-files`.
+3. Put the lines of `sonarhorin/public_html.htaccess` at the top of `public_html/.htaccess`, and keep cPanel's Passenger lines.
+
 ## 5. New jobs
 - **Same Neon database:** nothing to do. The GitHub import fills it. Don't add a cron job too, or it runs twice.
 - **Your own database:** cPanel **Cron Jobs**, every 3 hours (`17 */3 * * *`), with your own username and Python version:
   `cd ~/sonarhorin && ~/virtualenv/sonarhorin/3.12/bin/python manage.py import_cycle --minutes 22 >/dev/null 2>&1`
+- **Backup of your own database:** a second cron job, once a day (`40 21 * * *`). It keeps the 14 newest copies in `sonarhorin/backups`:
+  `cd ~/sonarhorin && ~/virtualenv/sonarhorin/3.12/bin/python manage.py backup_db >/dev/null 2>&1`
+  Those copies are on the same server, so download one to your computer now and then.
 
 ## If something goes wrong
 - **Error page:** read `sonarhorin/stderr.log` (last lines). A wrong `settings.env` is named there.

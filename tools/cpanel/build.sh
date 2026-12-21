@@ -13,7 +13,7 @@ for f in index.html robots.txt sitemap.xml; do mv "$APP/web/$f" "$APP/pages/$f";
 git ls-files -z backend | tar --null -T - -cf - | tar -xf - -C "$WORK"
 cp -R "$WORK/backend/." "$APP/"
 rm -f "$APP"/{Dockerfile,Procfile,fly.toml,render.yaml,runtime.txt,.dockerignore,.env.example}
-cp tools/cpanel/sonarhorin_wsgi.py tools/cpanel/settings.env "$APP/"
+cp tools/cpanel/sonarhorin_wsgi.py tools/cpanel/settings.env tools/cpanel/public_html.htaccess "$APP/"
 cp tools/cpanel/CPANEL_GUIDE.md "$APP/README-CPANEL.md"
 cp tools/cpanel/cpanel.py tools/cpanel/cpanel_urls.py "$APP/config/"
 sed -i.bak 's/"config.settings"/"config.cpanel"/' "$APP/manage.py" && rm "$APP/manage.py.bak"
