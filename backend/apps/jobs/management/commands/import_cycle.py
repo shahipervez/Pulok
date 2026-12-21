@@ -27,8 +27,8 @@ class Command(BaseCommand):
         t0, budget = time.monotonic(), minutes * 60
         steps = [("company portals", import_all), ("feeds", s._feeds), ("govt circulars", s._teletalk),
                  ("careerjet", s._careerjet), ("remote boards", s._remote_boards),
-                 # a different part of the list on each run (a run every 3 hours, at least 80 pages)
-                 ("nextjobz", lambda: s._nextjobz(stop_at=t0 + budget, start=int(time.time() // 10800) * 80)),
+                 # a different part of the list on each run (a run every 3 hours, about 38 pages fit)
+                 ("nextjobz", lambda: s._nextjobz(stop_at=t0 + budget, start=int(time.time() // 10800) * 35)),
                  ("autopilot", self.autopilot), ("company upkeep", lambda: (s._company_upkeep(), [])[1])]
         total = {"created": 0, "updated": 0, "closed": 0}
         for name, fn in steps:
