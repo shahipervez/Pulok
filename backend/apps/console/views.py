@@ -111,6 +111,7 @@ class EmployerMe(APIView):
             apps = JobApplication.objects.filter(job__company=c).exclude(status="withdrawn")
             week = timezone.now() - timedelta(days=7)
             out["company"] = company_payload(c)
+            out["review_jobs"] = SiteSettings.get().review_employer_jobs
             out["stats"] = {"live_jobs": jobs.filter(is_active=True, review="approved").count(),
                             "pending_jobs": jobs.filter(review="pending").count(), "applicants": apps.count(),
                             "new_applicants": apps.filter(created_at__gte=week).count(),

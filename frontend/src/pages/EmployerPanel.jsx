@@ -46,7 +46,7 @@ export default function EmployerPanel() {
           ))}
         </nav>
         {tab === "overview" && <Overview me={me} go={setTab} />}
-        {tab === "jobs" && <Jobs onChange={load} />}
+        {tab === "jobs" && <Jobs onChange={load} review={me.review_jobs} />}
         {tab === "applicants" && <Applicants />}
         {tab === "candidates" && <Candidates company={c.name} />}
         {tab === "company" && <Company c={c} onSaved={load} />}
@@ -89,7 +89,7 @@ function Overview({ me, go }) {
     <div className="cs-grid">
       <div className="cs-stats">
         <Stat n={s.live_jobs} l="Live jobs" />
-        <Stat n={s.pending_jobs} l="Waiting for review" tone={s.pending_jobs ? "warn" : ""} />
+        {(me.review_jobs || s.pending_jobs > 0) && <Stat n={s.pending_jobs} l="Waiting for review" tone={s.pending_jobs ? "warn" : ""} />}
         <Stat n={s.applicants} l="Applicants" />
         <Stat n={s.new_applicants} l="New this week" tone={s.new_applicants ? "ok" : ""} />
         <Stat n={s.shortlisted} l="Shortlisted+" />
@@ -107,7 +107,7 @@ function Overview({ me, go }) {
   );
 }
 
-function JobEditor({ job, onDone, onCancel }) {
+function JobEditor({ job, review, onDone, onCancel }) {
   const [f, setF] = useState(() => ({ ...BLANK, ...job, salary_min: job?.salary_min ?? "", salary_max: job?.salary_max ?? "", deadline: job?.deadline || "",
     requirements: job?.requirements || [] }));
   const [req, setReq] = useState((job?.requirements || []).join("\n"));
@@ -122,7 +122,7 @@ function JobEditor({ job, onDone, onCancel }) {
     ["id", "is_active", "review", "review_note", "posted_at", "applicants"].forEach((k) => delete body[k]);
     try {
       await api(job?.id ? `/api/console/employer/jobs/${job.id}/` : "/api/console/employer/jobs/", { method: job?.id ? "PATCH" : "POST", body });
-      toast(job?.id ? "Saved ✓" : "Job submitted ✓"); onDone();
+      toast(job?.id ? "Saved ✓" : review ? "Job submitted ✓" : "Your job is live ✓"); onDone();
     } catch (x) { setErr(x.data || { detail: x.message }); toast(x.message); } finally { setBusy(false); }
   };
   const E = (k) => err?.[k] && <small className="cs-err">{[].concat(err[k]).join(" ")}</small>;
@@ -145,13 +145,13 @@ function JobEditor({ job, onDone, onCancel }) {
       {f.apply_channel === "email" && <label>HR email<input type="email" value={f.apply_email} onChange={set("apply_email")} />{E("apply_email")}</label>}
       {err.detail && <p className="err">{err.detail}</p>}
       <div className="cs-actions"><button type="button" className="btn btn-out sm" onClick={onCancel}>Cancel</button>
-        <button className="btn btn-ink sm" disabled={busy}>{busy ? "Saving…" : job?.id ? "Save changes" : "Submit job"}</button></div>
-      {!job?.id && <p className="small muted">New jobs are checked by the Sonarhorin team before they go live (usually the same day).</p>}
+        <button className="btn btn-ink sm" disabled={busy}>{busy ? "Saving…" : job?.id ? "Save changes" : review ? "Submit job" : "Post job"}</button></div>
+      {!job?.id && <p className="small muted">{review ? "New jobs are checked by the Sonarhorin team before they go live (usually the same day)." : "Your job goes live as soon as you post it."}</p>}
     </form>
   );
 }
 
-function Jobs({ onChange }) {
+function Jobs({ onChange, review }) {
   const [jobs, setJobs] = useState(null);
   const [edit, setEdit] = useState(null); // null | {} (new) | job
   const load = () => api("/api/console/employer/jobs/").then(setJobs).catch(() => setJobs([]));
@@ -165,7 +165,7 @@ function Jobs({ onChange }) {
     if (!window.confirm(`Delete “${j.title}”? Its applicants list is deleted too.`)) return;
     try { await api(`/api/console/employer/jobs/${j.id}/`, { method: "DELETE" }); load(); onChange(); } catch (x) { toast(x.message); }
   };
-  if (edit) return <JobEditor job={edit.id ? edit : null} onDone={done} onCancel={() => setEdit(null)} />;
+  if (edit) return <JobEditor job={edit.id ? edit : null} review={review} onDone={done} onCancel={() => setEdit(null)} />;
   return (
     <div className="cs-card">
       <div className="cs-bar"><h2 className="cs-h2">Your jobs</h2><button className="btn btn-ink sm" onClick={() => setEdit({})}>+ Post a job</button></div>

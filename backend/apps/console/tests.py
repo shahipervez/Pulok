@@ -200,6 +200,8 @@ class OpenEmployerAccessTests(APITestCase):
         self.client.force_authenticate(emp)
         jid = self.client.post("/api/console/employer/jobs/", {"title": "J", "description": "d"}, format="json").json()["id"]
         self.assertTrue(Job.objects.get(pk=jid).is_active)
+        self.assertIn(jid, [j["id"] for j in self.client.get("/api/jobs/").json()["jobs"]])  # live at once
+        self.assertFalse(self.client.get("/api/console/employer/me/").json()["review_jobs"])
         self.client.force_authenticate(admin)
         self.client.post(f"/api/console/admin/employers/{emp.employer_profile.pk}/reject/", {"note": "Fake"}, format="json")
         self.assertFalse(Job.objects.get(pk=jid).is_active)
