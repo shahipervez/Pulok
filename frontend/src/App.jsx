@@ -6,6 +6,7 @@ import "./components/applyExtension"; // records applications the extension saw 
 import Footer from "./components/Footer";
 import Signature from "./components/Signature";
 import { setTrack } from "./track";
+import AppShell from "./components/AppShell";
 import Motion from "./components/Motion";
 import Nav from "./components/Nav";
 import GenZLayer from "./components/GenZLayer";
@@ -169,6 +170,7 @@ export default function App() {
         </ErrorBoundary>
       </main>
       {!exam && <Footer />}
+      <AppShell />
       {!exam && <IdleMount><Suspense fallback={null}><SonarGuideBot /></Suspense></IdleMount>}
     </>
   );

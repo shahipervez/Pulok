@@ -48,3 +48,9 @@ createRoot(document.getElementById("root")).render(
     }
   });
 }
+
+// The installable app: opens fast and works from the home screen (public/sw.js). Only on the real site.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__shInstall = e; });
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
