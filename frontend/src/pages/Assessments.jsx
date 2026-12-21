@@ -18,7 +18,7 @@ const pctLabel = (p) => (p.value >= 50 ? `Top ${Math.max(1, 100 - p.value)}%` : 
 
 /* ================================================================= hub */
 export default function Assessments() {
-  const { lang } = useLang();
+  const [lang] = useLang();
   const L = lang === "bn";
   const { user } = useAuth();
   const [tracks, setTracks] = useState(null);
@@ -67,7 +67,7 @@ export default function Assessments() {
 
 /* ================================================================= taking the test */
 export function AssessmentTake() {
-  const { lang } = useLang();
+  const [lang] = useLang();
   const L = lang === "bn";
   const { key } = useParams();
   const nav = useNavigate();
@@ -250,7 +250,7 @@ function Topics({ topics, L }) {
 
 /* ================================================================= my result */
 export function AssessmentResult() {
-  const { lang } = useLang();
+  const [lang] = useLang();
   const L = lang === "bn";
   const { id } = useParams();
   const [r, setR] = useState(null);
@@ -331,7 +331,7 @@ export function AssessmentResult() {
 
 /* ================================================================= public result */
 export function AssessmentPublic() {
-  const { lang } = useLang();
+  const [lang] = useLang();
   const L = lang === "bn";
   const { code } = useParams();
   const [r, setR] = useState(null);

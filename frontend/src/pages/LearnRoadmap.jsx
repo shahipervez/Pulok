@@ -15,7 +15,7 @@ import "../styles/learning.css";
  * can edit it.
  */
 export default function LearnRoadmap() {
-  const { lang } = useLang();
+  const [lang] = useLang();
   const L = lang === "bn";
   const { slug, id } = useParams();
   const [sp, setSp] = useSearchParams();

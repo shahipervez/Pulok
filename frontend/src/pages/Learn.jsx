@@ -17,7 +17,7 @@ const KEY = "sh_learn_chat";
 const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || null; } catch { return null; } };
 
 export default function Learn() {
-  const { lang } = useLang();
+  const [lang] = useLang();
   const L = lang === "bn";
   const { user } = useAuth();
   const nav = useNavigate();
