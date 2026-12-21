@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -25,9 +25,9 @@ export default function EmployerPanel() {
   if (!me) return <div className="page cs"><div className="cs-wrap"><p className="muted">Loading your panel…</p></div></div>;
   if (user?.role === "admin" && me.status === "none") return (
     <div className="page cs"><div className="cs-wrap"><div className="cs-card"><h1 className="cs-h">Employer panel</h1>
-      <p className="muted">You're an admin. Employer panels belong to verified employer accounts — review them in the <Link className="link" to="/admin-panel">admin dashboard</Link>.</p></div></div></div>
+      <p className="muted">You're an admin. Employer panels belong to employer accounts — check them in the <Link className="link" to="/admin-panel">admin dashboard</Link>.</p></div></div></div>
   );
-  if (me.status !== "approved") return <Pending me={me} />;
+  if (!me.company) return <NoPanel me={me} onRetry={load} />;
 
   const c = me.company;
   return (
@@ -41,36 +41,38 @@ export default function EmployerPanel() {
           <Link className="btn btn-out sm" to={`/jobs?company=${c.slug}`} target="_blank">View public jobs ↗</Link>
         </header>
         <nav className="cs-tabs" role="tablist">
-          {[["overview", "Overview"], ["jobs", "Jobs"], ["applicants", "Applicants"], ["company", "Company & brand"]].map(([k, l]) => (
+          {[["overview", "Overview"], ["jobs", "Jobs"], ["applicants", "Applicants"], ["candidates", "Find candidates"], ["company", "Company & brand"]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
         </nav>
         {tab === "overview" && <Overview me={me} go={setTab} />}
         {tab === "jobs" && <Jobs onChange={load} />}
         {tab === "applicants" && <Applicants />}
+        {tab === "candidates" && <Candidates company={c.name} />}
         {tab === "company" && <Company c={c} onSaved={load} />}
       </div>
     </div>
   );
 }
 
-function Pending({ me }) {
+/** Shown only to accounts without a panel: not an employer, blocked by an admin, or the panel didn't load. */
+function NoPanel({ me, onRetry }) {
   return (
     <div className="page cs"><div className="cs-wrap narrow">
       <div className="cs-card cs-pending">
-        <span className="cs-big">{me.status === "rejected" ? "⚠️" : me.status === "none" ? "🏢" : "⏳"}</span>
+        <span className="cs-big">{me.status === "none" ? "🏢" : "⚠️"}</span>
         {me.status === "none" ? (<>
           <h1 className="cs-h">This isn't an employer account</h1>
           <p className="muted">Create an employer account with your work email to post jobs.</p>
           <Link className="btn btn-ink" to="/register?as=employer">Create employer account →</Link>
         </>) : me.status === "rejected" ? (<>
-          <h1 className="cs-h">We couldn't verify {me.company_name}</h1>
+          <h1 className="cs-h">{me.company_name} can't use the employer panel</h1>
           {me.note && <p><b>Reason:</b> {me.note}</p>}
           <p className="muted">Reply to the Sonarhorin team with proof you work there (work email, trade licence or company letter).</p>
         </>) : (<>
-          <h1 className="cs-h">We're verifying {me.company_name}</h1>
-          <p className="muted">Thanks for signing up{me.designation ? ` as ${me.designation}` : ""}. To protect candidates from fake jobs, our team checks every employer before they can post. This usually takes less than one working day — this page unlocks by itself.</p>
-          <ol className="cs-steps"><li className="done">Account created</li><li className="now">Company verification</li><li>Post jobs & receive applicants</li></ol>
+          <h1 className="cs-h">Your panel didn't load</h1>
+          <p className="muted">Check your internet connection and try again.</p>
+          <button className="btn btn-ink" onClick={onRetry}>Try again</button>
         </>)}
       </div>
     </div></div>
@@ -96,6 +98,7 @@ function Overview({ me, go }) {
         <h2 className="cs-h2">Next steps</h2>
         <ul className="cs-todo">
           <li><button className="link" onClick={() => go("jobs")}>Post a job</button> — freshers apply in one click; you see them under Applicants.</li>
+          <li><button className="link" onClick={() => go("candidates")}>Find candidates</button> — see each person's rating and invite the ones you like.</li>
           <li><button className="link" onClick={() => go("company")}>Upload your logo and pick your brand colour</button> — shown on every job card.</li>
           <li><button className="link" onClick={() => go("applicants")}>Review applicants</button> — shortlist, invite to interview, mark hired.</li>
         </ul>
@@ -213,7 +216,7 @@ function Applicants() {
           <li key={a.id} className={open === a.id ? "open" : ""}>
             <button className="cs-app-h" onClick={() => setOpen(open === a.id ? null : a.id)}>
               <span className="cs-ini sm">{a.candidate.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
-              <span><b>{a.candidate}</b><small>{a.job} · {a.major}{a.university ? ` · ${a.university}` : ""}{a.cgpa ? ` · CGPA ${a.cgpa}` : ""}</small></span>
+              <span><b>{a.candidate}</b><small>{a.job} · {a.major}{a.university ? ` · ${a.university}` : ""}{a.cgpa ? ` · CGPA ${a.cgpa}` : ""}</small><Rating r={a.rating} /></span>
               <span className={`cs-badge ${a.status === "hired" || a.status === "shortlisted" || a.status === "interview" ? "ok" : a.status === "rejected" ? "bad" : ""}`}>{a.status.replace("_", " ")}</span>
             </button>
             {open === a.id && (
@@ -228,6 +231,90 @@ function Applicants() {
           </li>
         ))}</ul>
       )}
+    </div>
+  );
+}
+
+const MAJOR_OPTIONS = ["CSE", "EEE", "BBA", "English", "Pharmacy", "Textile", "Other"];
+
+/** ★ 4.2 with the results behind it, or "Not rated yet". */
+function Rating({ r, parts }) {
+  if (!r || r.stars == null) return <span className="cs-rate none">Not rated yet</span>;
+  return (
+    <span className="cs-rate-wrap">
+      <span className="cs-rate" role="img" aria-label={`Rating ${r.stars} out of 5`}>
+        <span className="cs-stars" style={{ "--p": `${r.score}%` }} aria-hidden="true">★★★★★</span><b>{r.stars.toFixed(1)}</b>
+      </span>
+      {parts && <span className="cs-parts">{r.parts.map((p) => <i key={p.key}>{p.label} <b>{p.score}</b></i>)}
+        {r.certificates > 0 && <i>Certificates <b>{r.certificates}</b></i>}</span>}
+    </span>
+  );
+}
+
+/** Every job seeker with a rating, best first; the employer invites them and they decide. */
+function Candidates({ company }) {
+  const [f, setF] = useState({ q: "", major: "", min: "" });
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState("");
+  const [jobs, setJobs] = useState([]);
+  const [invite, setInvite] = useState(null); // { id, job_id, note }
+  const [busy, setBusy] = useState(false);
+  const seq = useRef(0);
+  const load = async (page = 1) => {
+    const n = ++seq.current;
+    try {
+      const r = await api(`/api/console/employer/candidates/?${new URLSearchParams({ ...f, page })}`);
+      if (n !== seq.current) return;
+      setErr(""); setData((d) => (page > 1 && d ? { ...r, results: [...d.results, ...r.results] } : r));
+    } catch (x) { if (n === seq.current) setErr(x.message); }
+  };
+  useEffect(() => { const t = setTimeout(() => load(), 250); return () => clearTimeout(t); }, [f]);
+  useEffect(() => { api("/api/console/employer/jobs/").then((l) => setJobs(l.filter((j) => j.is_active))).catch(() => {}); }, []);
+  const send = async (e) => {
+    e.preventDefault(); setBusy(true);
+    try {
+      const r = await api(`/api/console/employer/candidates/${invite.id}/invite/`, { method: "POST", body: { job_id: invite.job_id || null, note: invite.note } });
+      setData((d) => ({ ...d, results: d.results.map((c) => (c.id === invite.id ? { ...c, state: r.state } : c)) }));
+      setInvite(null); toast(r.state === "connected" ? "You can chat now ✓" : "Invitation sent ✓");
+    } catch (x) { toast(x.message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="cs-card">
+      <div className="cs-bar"><h2 className="cs-h2">Candidates{data ? ` · ${data.total}` : ""}</h2>
+        <div className="cs-filters">
+          <input type="search" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Name, skill or university" aria-label="Search candidates" />
+          <select value={f.major} onChange={(e) => setF({ ...f, major: e.target.value })} aria-label="Major"><option value="">All majors</option>{MAJOR_OPTIONS.map((m) => <option key={m}>{m}</option>)}</select>
+          <select value={f.min} onChange={(e) => setF({ ...f, min: e.target.value })} aria-label="Minimum rating"><option value="">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option><option value="2">2★ and up</option></select>
+        </div></div>
+      <p className="small muted">The rating comes from CV score and Sonarhorin tests. More kinds of proof means a higher rating.</p>
+      {err && <p className="err">{err}</p>}
+      {!data ? !err && <p className="muted">Loading…</p> : !data.results.length ? <p className="muted">No candidates match. Try a wider search.</p> : (
+        <ul className="cs-cands">{data.results.map((c) => (
+          <li key={c.id}>
+            <span className="cs-ini sm">{(c.name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+            <div className="cs-cand-m">
+              <b>{c.name}</b>
+              <small>{[c.headline, c.major, c.university, c.graduation_year].filter(Boolean).join(" · ")}</small>
+              <Rating r={c.rating} parts />
+              {c.skills.length > 0 && <div className="cs-skills">{c.skills.map((s) => <i key={s}>{s}</i>)}</div>}
+            </div>
+            <div className="cs-cand-a">
+              {c.portfolio && <a className="btn btn-out sm" href={c.portfolio} target="_blank" rel="noopener noreferrer">Portfolio ↗</a>}
+              {c.state === "connected" ? <Link className="btn btn-ink sm" to="/network">Message</Link>
+                : c.state === "outgoing" ? <span className="cs-badge">Invited</span>
+                : <button className="btn btn-ink sm" onClick={() => setInvite(invite?.id === c.id ? null : { id: c.id, job_id: "", note: "" })}>Invite</button>}
+            </div>
+            {invite?.id === c.id && (
+              <form className="cs-form cs-invite" onSubmit={send}>
+                <label>For which job?<select value={invite.job_id} onChange={(e) => setInvite({ ...invite, job_id: e.target.value })}><option value="">No specific job</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></label>
+                <label>Message<input maxLength={110} value={invite.note} onChange={(e) => setInvite({ ...invite, note: e.target.value })} placeholder={`We'd like to talk to you at ${company}`} /></label>
+                <div className="cs-actions"><button type="button" className="btn btn-out sm" onClick={() => setInvite(null)}>Cancel</button><button className="btn btn-ink sm" disabled={busy}>{busy ? "Sending…" : "Send invitation"}</button></div>
+              </form>
+            )}
+          </li>
+        ))}</ul>
+      )}
+      {data?.has_more && <div className="cs-actions"><button className="btn btn-out sm" onClick={() => load(data.page + 1)}>Show more</button></div>}
     </div>
   );
 }

@@ -23,7 +23,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
-    # "seeker" (default) or "employer". Employers are verified by an admin before they can post jobs.
+    # "seeker" (default) or "employer". Employers can use their panel right away.
     account_type = serializers.ChoiceField(choices=["seeker", "employer"], required=False, default="seeker", write_only=True)
     company_name = serializers.CharField(required=False, allow_blank=True, max_length=140, write_only=True)
     designation = serializers.CharField(required=False, allow_blank=True, max_length=100, write_only=True)

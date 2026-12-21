@@ -93,7 +93,7 @@ export default function CVJudge() {
             <label className="field"><span>Target role (optional)</span><input value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Junior Software Engineer" /></label>
             {err && <p className="err" role="alert">{err}</p>}
             <button className="btn btn-ink wide" disabled={busy}>{busy ? "Judging…" : "Judge my CV →"}</button>
-            <p className="muted small">Your CV is private to your account.</p>
+            <p className="muted small">Your CV file is private to your account. Employers only see its score, as part of your rating.</p>
           </div>
         </form>
 

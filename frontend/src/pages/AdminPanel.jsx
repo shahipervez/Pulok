@@ -9,6 +9,8 @@ import "../styles/console.css";
 const fmt = (n) => (n ?? 0).toLocaleString("en-US");
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
+const DJANGO_ADMIN = import.meta.env.VITE_DJANGO_ADMIN_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000/admin/" : "/admin/");
+
 /** Admin dashboard (staff only — the server refuses everyone else on every call). */
 export default function AdminPanel() {
   const TABS = ["overview", "activity", "traffic", "code", "review", "users", "cvs", "settings", "imports"];
@@ -26,7 +28,10 @@ export default function AdminPanel() {
       <div className="cs-wrap">
         <header className="cs-top">
           <div><p className="cs-k">Sonarhorin</p><h1 className="cs-h">Admin dashboard</h1></div>
-          <a className="btn btn-out sm" href={import.meta.env.VITE_DJANGO_ADMIN_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000/admin/" : "/admin/")} target="_blank" rel="noopener noreferrer">Advanced (Django admin) ↗</a>
+          <div className="cs-actions">
+            <a className="btn btn-ink sm" href={`${DJANGO_ADMIN}jobs/job/add/`} target="_blank" rel="noopener noreferrer">+ Post a top job ↗</a>
+            <a className="btn btn-out sm" href={DJANGO_ADMIN} target="_blank" rel="noopener noreferrer">Advanced (Django admin) ↗</a>
+          </div>
         </header>
         <nav className="cs-tabs" role="tablist">
           {[["overview", "Overview"], ["activity", <>Activity <i className="mo-dot" aria-hidden="true" /></>], ["traffic", "Traffic & errors"], ["code", "Code changes"], ["review", "Review queue"], ["users", "Users"], ["cvs", "CVs"], ["settings", "Site settings"], ["imports", "Job imports"]].map(([k, l]) => (
@@ -101,14 +106,15 @@ function Review({ onChange }) {
   return (
     <div className="cs-grid">
       <div className="cs-card">
-        <h2 className="cs-h2">Employers waiting for verification · {emps?.length ?? "…"}</h2>
-        {emps && !emps.length && <p className="muted">Nothing to verify. 🎉</p>}
+        <h2 className="cs-h2">New employers to check · {emps?.length ?? "…"}</h2>
+        {emps && !emps.length && <p className="muted">No new employers. 🎉</p>}
+        <p className="small muted">They can already use the employer panel. Verify adds the ✓ badge. Block locks the account and takes its jobs offline.</p>
         <ul className="cs-queue">{(emps || []).map((p) => (
           <li key={p.id}>
             <div><b>{p.company_name}</b><small>{p.user}{p.designation ? ` · ${p.designation}` : ""} · <a className="link" href={`mailto:${p.email}`}>{p.email}</a> · {p.phone}</small>
               <small>{p.website ? <a className="link" href={p.website} target="_blank" rel="noopener noreferrer">{p.website}</a> : "No website given"} · signed up {fmtDate(p.created_at)}</small>
-              {p.existing_company && <small className="cs-note">Matches existing company “{p.existing_company}” — approving links this account to it. Check the email domain matches the company.</small>}</div>
-            <div className="cs-actions"><button className="btn btn-out sm" onClick={() => reject(`/api/console/admin/employers/${p.id}/reject/`)}>Reject</button>
+              {p.existing_company && <small className="cs-note">Matches existing company “{p.existing_company}” — Verify links this account to it. Check the email domain matches the company first.</small>}</div>
+            <div className="cs-actions"><button className="btn btn-out sm" onClick={() => reject(`/api/console/admin/employers/${p.id}/reject/`)}>Block</button>
               <button className="btn btn-ink sm" onClick={() => act(`/api/console/admin/employers/${p.id}/approve/`, {}, `${p.company_name} verified ✓`)}>Verify</button></div>
           </li>
         ))}</ul>

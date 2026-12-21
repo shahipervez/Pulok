@@ -1,8 +1,8 @@
 """Control panels.
 
 /api/console/site/          public  — colours + announcement for the whole site
-/api/console/employer/...   verified employers — company profile, brand colour, logo, jobs, applicants
-/api/console/admin/...      staff only — stats, users, employer verification, job review, site settings, imports
+/api/console/employer/...   employers — company profile, brand colour, logo, jobs, applicants, rated candidates
+/api/console/admin/...      staff only — stats, users, employer check, job review, site settings, imports
 """
 import io
 import re
@@ -16,13 +16,15 @@ from django.utils.text import slugify
 from rest_framework import permissions, serializers
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.jobs.models import JOB_TYPES, Company, Job, JobApplication
 
 from .models import HEX, EmployerProfile, SiteSettings
-from .permissions import IsStaff, IsVerifiedEmployer, employer_company
+from .permissions import IsEmployer, IsStaff, employer_company
+from .talent import NO_RATING, candidates, card, ratings
 
 
 # --------------------------------------------------------------------------- site settings (public)
@@ -95,7 +97,7 @@ def job_row(j):
 
 
 class EmployerMe(APIView):
-    """GET → my employer status (+ company and numbers once verified). Any signed-in employer can call it."""
+    """GET → my employer status, company and numbers. Any signed-in employer can call it."""
 
     def get(self, request):
         u = request.user
@@ -117,7 +119,7 @@ class EmployerMe(APIView):
 
 
 class EmployerCompany(APIView):
-    permission_classes = [IsVerifiedEmployer]
+    permission_classes = [IsEmployer]
     EDITABLE = {"website": 200, "careers_url": 200, "industry": 80, "city": 60, "about": 1500, "apply_email": 254}
 
     def patch(self, request):
@@ -141,7 +143,7 @@ class EmployerCompany(APIView):
 class EmployerLogo(APIView):
     """POST multipart {file}: the company's own logo (PNG/JPG/WebP, ≤ 1 MB). Re-encoded as PNG — no SVG, no scripts."""
 
-    permission_classes = [IsVerifiedEmployer]
+    permission_classes = [IsEmployer]
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request):
@@ -166,7 +168,7 @@ class EmployerLogo(APIView):
 
 
 class EmployerJobs(APIView):
-    permission_classes = [IsVerifiedEmployer]
+    permission_classes = [IsEmployer]
 
     def get(self, request):
         c = employer_company(request.user)
@@ -188,7 +190,7 @@ class EmployerJobs(APIView):
 
 
 class EmployerJob(APIView):
-    permission_classes = [IsVerifiedEmployer]
+    permission_classes = [IsEmployer]
 
     def _job(self, request, pk):
         return get_object_or_404(Job, pk=pk, company=employer_company(request.user))
@@ -216,7 +218,7 @@ class EmployerJob(APIView):
 
 
 class EmployerApplicants(APIView):
-    permission_classes = [IsVerifiedEmployer]
+    permission_classes = [IsEmployer]
     MOVES = {"shortlisted", "interview", "rejected", "hired"}
 
     def get(self, request):
@@ -225,11 +227,14 @@ class EmployerApplicants(APIView):
               .select_related("user", "job", "cv").order_by("-created_at"))
         if (jid := request.query_params.get("job")):
             qs = qs.filter(job_id=jid)
+        rows = list(qs[:500])
+        rated = ratings({a.user_id for a in rows})
         return Response([{"id": a.id, "job_id": a.job_id, "job": a.job.title, "candidate": a.user.full_name, "email": a.user.email,
                           "phone": a.user.phone, "major": a.user.major, "university": a.user.university, "cgpa": a.user.cgpa,
                           "skills": a.user.skills, "linkedin": a.user.linkedin, "github": a.user.github,
                           "cv_score": a.cv.score if a.cv else None, "cover_letter": a.cover_letter, "status": a.status,
-                          "channel": a.channel, "applied": a.created_at} for a in qs[:500]])
+                          "rating": rated.get(a.user_id, NO_RATING),
+                          "channel": a.channel, "applied": a.created_at} for a in rows])
 
     def patch(self, request, pk=None):
         c = employer_company(request.user)
@@ -240,6 +245,70 @@ class EmployerApplicants(APIView):
         a.status = st
         a.save(update_fields=["status"])
         return Response({"id": a.id, "status": a.status})
+
+
+class EmployerCandidates(APIView):
+    """GET ?q=&major=&min=<stars>&page= — job seekers with their rating, best first. No e-mail or phone here."""
+
+    permission_classes = [IsEmployer]
+    SIZE = 30
+
+    def get(self, request):
+        from apps.network.views import states_for
+        from apps.portfolio.models import Portfolio
+        g = request.query_params
+        qs = candidates()
+        if (q := g.get("q", "").strip()[:80]):
+            qs = qs.filter(Q(full_name__icontains=q) | Q(skills__icontains=q) | Q(university__icontains=q) | Q(headline__icontains=q))
+        if (m := g.get("major", "")):
+            qs = qs.filter(major=m)
+        try:
+            page, least = max(1, int(g.get("page") or 1)), float(g.get("min") or 0)
+        except ValueError:
+            return Response({"detail": "page and min must be numbers."}, status=400)
+        rated = ratings()
+        order = [(rated.get(pk, NO_RATING)["score"], pk) for pk in qs.order_by().values_list("pk", flat=True)]
+        if least > 0:
+            order = [(s, pk) for s, pk in order if s is not None and s / 20 >= least]
+        order.sort(key=lambda x: (x[0] is None, -(x[0] or 0), -x[1]))
+        ids = [pk for _, pk in order[(page - 1) * self.SIZE: page * self.SIZE]]
+        users = User.objects.in_bulk(ids)
+        sites = dict(Portfolio.objects.filter(user_id__in=ids, published=True).values_list("user_id", "slug"))
+        states = states_for(request.user, ids)
+        return Response({"total": len(order), "page": page, "has_more": page * self.SIZE < len(order),
+                         "results": [card(users[i], rated.get(i), f"/u/{sites[i]}" if i in sites else "", states.get(i, "none")) for i in ids]})
+
+
+class InviteThrottle(UserRateThrottle):
+    scope = "employer_invite"
+    rate = "40/day"
+
+
+class EmployerInvite(APIView):
+    """POST {job_id?, note?} — invite a candidate. It arrives under Invitations on their Network page; once they accept,
+    the two can chat. The candidate decides, so nobody's phone or e-mail is handed out."""
+
+    permission_classes = [IsEmployer]
+    throttle_classes = [InviteThrottle]
+
+    def post(self, request, pk):
+        from apps.network.models import Connection
+        from apps.network.views import states_for
+        u = get_object_or_404(candidates(), pk=pk)
+        c = employer_company(request.user)
+        if (old := Connection.between(request.user, u)):
+            if old.from_user_id == u.id and old.status != "accepted":  # they asked first → that's a yes from both
+                old.status = "accepted"
+                old.save(update_fields=["status"])
+            return Response({"state": states_for(request.user, [u.id])[u.id]})
+        head = c.name
+        if (jid := request.data.get("job_id")):
+            if not str(jid).isdigit():
+                return Response({"job_id": ["Choose one of your jobs."]}, status=400)
+            head = f"{get_object_or_404(Job, pk=jid, company=c).title} · {c.name}"
+        note = str(request.data.get("note") or "").strip()
+        Connection.objects.create(from_user=request.user, to_user=u, note=f"💼 {head}{': ' + note if note else ''}"[:200])
+        return Response({"state": "outgoing"}, status=201)
 
 
 # --------------------------------------------------------------------------- admin
@@ -336,18 +405,45 @@ class AdminEmployers(APIView):
                          for p in qs[:200]])
 
 
+def _new_company(name, website=""):
+    base = slugify(name)[:140] or "company"
+    slug, n = base, 2
+    while Company.objects.filter(slug=slug).exists():
+        slug, n = f"{base}-{n}", n + 1
+    return Company.objects.create(name=name, slug=slug, website=website)
+
+
+@transaction.atomic
+def own_company(p):
+    """Give a new employer a company page of their own, so they can start without waiting for an admin.
+
+    Never links to a company that already exists: anyone can type "bKash" at sign-up, and linking would hand them that
+    company's page, applicants and HR inbox. An admin joins the two with "Verify" (approve_employer)."""
+    locked = EmployerProfile.objects.select_for_update().get(pk=p.pk)
+    if not locked.company_id:
+        base = locked.company_name.strip()[:110] or "Company"
+        name, n = base, 1
+        while Company.objects.filter(name__iexact=name).exists():
+            name, n = f"{base} (unverified{f' {n}' if n > 1 else ''})", n + 1
+        locked.company = _new_company(name, locked.company_website)
+        locked.save(update_fields=["company"])
+        locked.company.employer_users.add(locked.user_id)
+    p.company = locked.company
+    return p.company
+
+
 def approve_employer(p, c=None):
-    """Verify an employer: link the account to its company (found by name or created). Used by the API and Django admin."""
+    """Verify an employer: link the account to its company (found by name or created) and give it the ✓ badge.
+    Jobs the employer already posted move along. Used by the API and Django admin."""
+    own = p.company
     if c is None:
-        c = Company.objects.filter(name__iexact=p.company_name).first()
-        if not c:
-            base = slugify(p.company_name)[:150] or "company"
-            slug, n = base, 2
-            while Company.objects.filter(slug=slug).exists():
-                slug, n = f"{base}-{n}", n + 1
-            c = Company.objects.create(name=p.company_name, slug=slug, website=p.company_website)
+        c = Company.objects.filter(name__iexact=p.company_name).first() or own or _new_company(p.company_name, p.company_website)
+    if own and own.pk != c.pk and not own.verified:
+        Job.objects.filter(company=own, posted_by=p.user).update(company=c)
+        own.employer_users.remove(p.user)
+        c.is_partner = c.is_partner or own.is_partner
     c.verified = True
-    c.save(update_fields=["verified"])
+    c.save(update_fields=["verified", "is_partner"])
     c.employer_users.add(p.user)
     p.company, p.status, p.note, p.reviewed_at = c, "approved", "", timezone.now()
     p.save()
@@ -355,6 +451,13 @@ def approve_employer(p, c=None):
         p.user.is_employer = True
         p.user.save(update_fields=["is_employer"])
     return c
+
+
+def reject_employer(p, note=""):
+    """Lock a fake or unwanted employer out of the panel and take the jobs they posted offline (nothing is deleted)."""
+    p.status, p.note, p.reviewed_at = "rejected", note[:300], timezone.now()
+    p.save()
+    Job.objects.filter(posted_by=p.user, source="partner").exclude(review="rejected").update(is_active=False, review="rejected")
 
 
 class AdminEmployerAction(APIView):
@@ -366,8 +469,7 @@ class AdminEmployerAction(APIView):
     def post(self, request, pk, action):
         p = get_object_or_404(EmployerProfile.objects.select_related("user"), pk=pk)
         if action == "reject":
-            p.status, p.note, p.reviewed_at = "rejected", str(request.data.get("note", ""))[:300], timezone.now()
-            p.save()
+            reject_employer(p, str(request.data.get("note", "")))
             return Response({"id": p.id, "status": p.status})
         if action != "approve":
             return Response({"detail": "Unknown action."}, status=400)

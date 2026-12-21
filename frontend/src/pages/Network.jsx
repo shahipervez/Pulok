@@ -403,7 +403,7 @@ export default function Network() {
               {ov.incoming.map((r) => (
                 <div key={r.request_id} className="li-person">
                   <Av p={r} size={40} />
-                  <span className="tx"><b>{r.full_name}</b><small>{[r.major, r.university].filter(Boolean).join(" · ")}</small>{r.note && <q>{r.note}</q>}</span>
+                  <span className="tx"><b>{r.full_name}</b><small>{r.headline || [r.major, r.university].filter(Boolean).join(" · ")}</small>{r.note && <q>{r.note}</q>}</span>
                   <span className="acts"><button className="btn btn-ink sm" onClick={() => respond(r, "accept")}>{L ? "গ্রহণ" : "Accept"}</button><button className="link small" onClick={() => respond(r, "decline")}>{L ? "বাদ" : "Ignore"}</button></span>
                 </div>
               ))}
@@ -434,7 +434,7 @@ export default function Network() {
                   {ov.incoming.map((r) => (
                     <div key={r.request_id} className="li-person">
                       <Av p={r} size={40} />
-                      <span className="tx"><b>{r.full_name}</b><small>{[r.major, r.university].filter(Boolean).join(" · ")}</small>{r.note && <q>{r.note}</q>}</span>
+                      <span className="tx"><b>{r.full_name}</b><small>{r.headline || [r.major, r.university].filter(Boolean).join(" · ")}</small>{r.note && <q>{r.note}</q>}</span>
                       <span className="acts"><button className="btn btn-ink sm" onClick={() => respond(r, "accept")}>{L ? "গ্রহণ" : "Accept"}</button><button className="link small" onClick={() => respond(r, "decline")}>{L ? "বাদ" : "Ignore"}</button></span>
                     </div>
                   ))}

@@ -11,6 +11,8 @@ urlpatterns = [
     path("employer/jobs/<int:pk>/", views.EmployerJob.as_view()),
     path("employer/applicants/", views.EmployerApplicants.as_view()),
     path("employer/applicants/<int:pk>/", views.EmployerApplicants.as_view()),
+    path("employer/candidates/", views.EmployerCandidates.as_view()),
+    path("employer/candidates/<int:pk>/invite/", views.EmployerInvite.as_view()),
     path("admin/stats/", views.AdminStats.as_view()),
     path("admin/users/", views.AdminUsers.as_view()),
     path("admin/users/<int:pk>/", views.AdminUser.as_view()),

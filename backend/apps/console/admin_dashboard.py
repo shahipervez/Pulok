@@ -60,7 +60,7 @@ def dashboard_callback(request, context):
              "href": url("admin:career_mockinterview_changelist")},
         ],
         "todo": [
-            {"label": "Employers waiting for verification", "n": pending_emp, "icon": "verified_user",
+            {"label": "New employers to check", "n": pending_emp, "icon": "verified_user",
              "href": url("admin:console_employerprofile_changelist", "?status__exact=pending")},
             {"label": "Employer jobs waiting for review", "n": pending_jobs, "icon": "rule",
              "href": url("admin:jobs_job_changelist", "?review__exact=pending")},

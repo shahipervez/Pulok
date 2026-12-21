@@ -131,7 +131,7 @@ export default function Register() {
       <form className="auth-card wide" onSubmit={submitEmployer}>
         {switcher}
         <h1 className="h2">Hire fresh talent<br />on Sonarhorin.</h1>
-        <p className="muted">Create an employer account. Our team verifies your company (usually within a working day) — then you can post jobs, see applicants and brand your company page.</p>
+        <p className="muted">Create an employer account and start right away: post jobs, see candidates with their ratings, and invite the ones you like.</p>
         {settings?.allow_employer_signup === false ? (
           <p className="err">Employer sign-up is closed right now. Please contact the Sonarhorin team.</p>
         ) : (<>

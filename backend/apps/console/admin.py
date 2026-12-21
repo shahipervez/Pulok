@@ -35,16 +35,19 @@ class EmployerProfileAdmin(ModelAdmin):
     def status_badge(self, p):
         return p.get_status_display()
 
-    @admin.action(description="✓ Verify — link to their company")
+    @admin.action(description="✓ Verify — give the ✓ badge and link to their company")
     def approve(self, request, queryset):
         from .views import approve_employer
         for p in queryset.select_related("user"):
             approve_employer(p)
         self.message_user(request, f"Verified {queryset.count()} employer(s).")
 
-    @admin.action(description="✗ Reject")
+    @admin.action(description="✗ Reject — lock the account and take its jobs offline")
     def reject(self, request, queryset):
-        self.message_user(request, f"Rejected {queryset.update(status='rejected', reviewed_at=timezone.now())} employer(s).")
+        from .views import reject_employer
+        for p in queryset.select_related("user"):
+            reject_employer(p)
+        self.message_user(request, f"Rejected {queryset.count()} employer(s) and took their jobs offline.")
 
 
 class _ThemeFieldsMixin(forms.Form):

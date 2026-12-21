@@ -16,10 +16,19 @@ class ChatThrottle(UserRateThrottle):
     rate = "40/min"
 
 
+def employer_line(u):
+    """"HR Manager · Acme Foods" for an employer, so a candidate sees who is writing; ✓ only when an admin checked them."""
+    p = getattr(u, "employer_profile", None) if u.is_employer else None
+    if not p:
+        return ""
+    company = p.company.name if p.company_id else p.company_name
+    return " · ".join(x for x in (p.designation, company + (" ✓" if p.status == "approved" else "")) if x)
+
+
 def person(u, me=None, state=None):
     return {"id": u.id, "full_name": u.full_name, "initials": "".join(w[0] for w in u.full_name.split()[:2]).upper(),
             "major": u.major, "university": u.university, "graduation_year": u.graduation_year,
-            "headline": u.headline, "track": u.track, "state": state}
+            "headline": u.headline or employer_line(u), "track": u.track, "state": state}
 
 
 def state_for(me, other):
@@ -31,6 +40,17 @@ def state_for(me, other):
     if c.status == "declined":
         return "none" if c.from_user_id == me.id else "declined"
     return "outgoing" if c.from_user_id == me.id else "incoming"
+
+
+def states_for(me, ids):
+    """state_for() for many people with one query."""
+    out = {}
+    for c in Connection.objects.filter(Q(from_user=me, to_user__in=ids) | Q(to_user=me, from_user__in=ids)):
+        mine = c.from_user_id == me.id
+        # a refused invitation looks like a sent one: the employer can't tell and can't ask again
+        out[c.to_user_id if mine else c.from_user_id] = ("connected" if c.status == "accepted" else "outgoing" if mine
+                                                         else "incoming" if c.status == "pending" else "none")
+    return out
 
 
 def msg(m, me):

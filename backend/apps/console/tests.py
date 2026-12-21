@@ -32,7 +32,7 @@ class RolesAndPanelsTests(APITestCase):
         emp = self.register_employer()
         self.client.force_authenticate(emp)
         self.assertEqual(self.client.get("/api/console/employer/me/").json()["status"], "pending")
-        self.assertEqual(self.client.get("/api/console/employer/jobs/").status_code, 403)  # not verified yet
+        self.assertEqual(self.client.get("/api/console/employer/jobs/").status_code, 200)  # works before any check
         self.assertEqual(self.client.get("/api/console/admin/stats/").status_code, 403)    # never admin
 
         self.client.force_authenticate(self.admin)
@@ -154,3 +154,115 @@ class DjangoAdminTests(APITestCase):
         self.assertEqual((s.primary_color, s.theme.get("background"), s.coach_mcq_seconds), ("#006A4E", "#F6FAF7", 5))
         bad = self.client.post(url, {**data, "t_background": "red;}"})
         self.assertEqual(bad.status_code, 200)  # form error, nothing saved
+
+
+class OpenEmployerAccessTests(APITestCase):
+    """Employers start without waiting for an admin — and can't take over a company that is already here."""
+
+    def employer(self, email="hr@new.com", phone="01755555555", company="WOLT"):
+        r = self.client.post("/api/auth/register/", {"account_type": "employer", "full_name": "Hira HR", "email": email, "phone": phone,
+                                                     "password": "Empl0yer!pass#", "company_name": company, "designation": "HR"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        return User.objects.get(email=email)
+
+    def test_panel_opens_right_after_sign_up(self):
+        emp = self.employer()
+        self.client.force_authenticate(emp)
+        me = self.client.get("/api/console/employer/me/").json()
+        self.assertEqual((me["company"]["name"], me["company"]["verified"]), ("WOLT", False))
+        self.client.get("/api/console/employer/me/")
+        self.assertEqual(Company.objects.filter(name__startswith="WOLT").count(), 1)
+
+    def test_same_name_never_gives_access_to_the_existing_company(self):
+        admin = User.objects.create_user(email="a@x.com", password="Adm1n!pass#", full_name="A", is_staff=True)
+        seeker = User.objects.create_user(email="s@x.com", password="Seek3r!pass#", full_name="S")
+        real = Company.objects.create(name="bKash", apply_email="hr@bkash.example")
+        job = Job.objects.create(company=real, title="Real job", source="import", external_id="x:1")
+        JobApplication.objects.create(user=seeker, job=job, channel="email", status="sent")
+        emp = self.employer(company="BKASH")
+        self.client.force_authenticate(emp)
+        self.assertEqual(self.client.get("/api/console/employer/applicants/").json(), [])
+        self.client.patch("/api/console/employer/company/", {"apply_email": "evil@x.com"}, format="json")
+        real.refresh_from_db()
+        self.assertEqual(real.apply_email, "hr@bkash.example")
+        jid = self.client.post("/api/console/employer/jobs/", {"title": "New one", "description": "d", "apply_channel": "partner"}, format="json").json()["id"]
+        self.assertNotIn("BKASH (unverified)", [c["name"] for c in self.client.get("/api/jobs/companies/featured/").json()])
+        # an admin checks them → joined to the real company, their job moves along
+        self.client.force_authenticate(admin)
+        pid = self.client.get("/api/console/admin/employers/").json()[0]["id"]
+        self.assertEqual(self.client.post(f"/api/console/admin/employers/{pid}/approve/").json()["company"], "bKash")
+        self.assertEqual(Job.objects.get(pk=jid).company_id, real.id)
+
+    def test_blocked_employer_loses_panel_and_live_jobs(self):
+        admin = User.objects.create_user(email="a@x.com", password="Adm1n!pass#", full_name="A", is_staff=True)
+        SiteSettings.objects.update_or_create(pk=1, defaults={"review_employer_jobs": False})
+        emp = self.employer()
+        self.client.force_authenticate(emp)
+        jid = self.client.post("/api/console/employer/jobs/", {"title": "J", "description": "d"}, format="json").json()["id"]
+        self.assertTrue(Job.objects.get(pk=jid).is_active)
+        self.client.force_authenticate(admin)
+        self.client.post(f"/api/console/admin/employers/{emp.employer_profile.pk}/reject/", {"note": "Fake"}, format="json")
+        self.assertFalse(Job.objects.get(pk=jid).is_active)
+        self.client.force_authenticate(User.objects.get(pk=emp.pk))
+        self.assertEqual(self.client.get("/api/console/employer/candidates/").status_code, 403)
+        self.assertNotIn("company", self.client.get("/api/console/employer/me/").json())
+
+
+class CandidateRatingTests(APITestCase):
+    def setUp(self):
+        from apps.cv.models import CVAnalysis
+        from apps.assessments.models import SkillAttempt
+        from django.core.cache import cache
+        from django.utils import timezone
+        cache.clear()
+        self.emp = User.objects.create_user(email="hr@a.com", password="Empl0yer!pass#", full_name="Hira", is_employer=True)
+        EmployerProfile.objects.create(user=self.emp, company_name="Acme", designation="HR")
+        mk = lambda n, **k: User.objects.create_user(email=f"{n}@x.com", password="Seek3r!pass#", full_name=n, phone="01799999999", **k)
+        self.none, self.one, self.two = mk("None"), mk("One"), mk("Two", skills="React, Python", major="CSE")
+        mk("Boss", is_staff=True)
+        for u in (self.one, self.two):
+            CVAnalysis.objects.create(user=u, file="x.pdf", original_name="x.pdf", major="CSE", score=80)
+        now = timezone.now()
+        SkillAttempt.objects.create(user=self.two, track="frontend", score=80, public=True, submitted_at=now, expires_at=now)
+        SkillAttempt.objects.create(user=self.one, track="frontend", score=99, public=False, submitted_at=now, expires_at=now)
+
+    def test_only_employers_and_no_contact_details(self):
+        for u in (self.one, None):
+            self.client.force_authenticate(u)
+            self.assertIn(self.client.get("/api/console/employer/candidates/").status_code, (401, 403))
+        self.client.force_authenticate(self.emp)
+        r = self.client.get("/api/console/employer/candidates/")
+        self.assertEqual([c["name"] for c in r.json()["results"]], ["Two", "One", "None"])  # more proof first, unrated last
+        self.assertNotIn("@x.com", r.content.decode())
+        self.assertNotIn("01799999999", r.content.decode())
+        one = r.json()["results"][1]
+        self.assertEqual([p["key"] for p in one["rating"]["parts"]], ["cv"])  # the private test result stays private
+        self.assertEqual(self.client.get("/api/console/employer/candidates/?q=react").json()["total"], 1)
+        self.assertEqual(self.client.get("/api/console/employer/candidates/?min=1").json()["total"], 2)
+        self.assertEqual(self.client.get("/api/console/employer/candidates/?min=x").status_code, 400)
+
+    def test_invite_needs_the_candidates_yes(self):
+        url = f"/api/console/employer/candidates/{self.two.id}/invite/"
+        self.client.force_authenticate(self.emp)
+        self.assertEqual(self.client.post(url, {"note": "Let's talk"}, format="json").json()["state"], "outgoing")
+        self.assertEqual(self.client.get(f"/api/network/dm/{self.two.id}/").status_code, 403)
+        self.client.force_authenticate(self.two)
+        inv = self.client.get("/api/network/").json()["incoming"][0]
+        self.assertEqual((inv["note"], inv["headline"]), ("💼 Acme: Let's talk", "HR · Acme"))
+        self.client.post(f"/api/network/requests/{inv['request_id']}/decline/")
+        self.client.force_authenticate(self.emp)
+        self.assertEqual(self.client.post(url, {}, format="json").json()["state"], "outgoing")  # no second invitation
+        self.client.force_authenticate(self.two)
+        self.assertEqual(self.client.get("/api/network/").json()["incoming"], [])
+        self.client.force_authenticate(self.emp)
+        self.assertEqual(self.client.post(f"/api/console/employer/candidates/{self.emp.id}/invite/").status_code, 404)
+
+
+class TopJobTests(APITestCase):
+    def test_jobs_added_by_admin_lead_the_list(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        c = Company.objects.create(name="C")
+        old = Job.objects.create(company=c, title="Admin job", source="admin", remote=True, posted_at=timezone.now() - timedelta(days=9))
+        Job.objects.create(company=c, title="Fresh import", source="import", apply_channel="email", apply_email="a@b.com")
+        self.assertEqual(self.client.get("/api/jobs/").json()["jobs"][0]["id"], old.id)
