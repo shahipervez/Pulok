@@ -160,14 +160,79 @@ def intent(text):
 # ------------------------------------------------------------------ the interviewer's voice
 def said(label):
     """A concept label from the question bank, as words someone would say."""
-    for a, b in ((" / ", " or "), ("/", " or "), (" + ", " and "), (" = ", ", meaning "), (" − ", " minus "), (" → ", " to ")):
+    for a, b in ((" / ", " and "), ("/", " and "), (" + ", " and "), (" = ", ", meaning "), (" − ", " minus "), (" → ", " to ")):
         label = label.replace(a, b)
     return label
 
 
+PROBES = {  # what a person would ask, for the points a plain "tell me about …" doesn't fit
+    "skills": "Which skills did you use the most there?", "concrete skills": "Which skills would you bring to this job?",
+    "education": "What did you study, and what did you like about it?", "why this role": "And why this role in particular?",
+    "experience / project": "Tell me about one project you're proud of.", "your action": "What did you do yourself?",
+    "the action": "What did you actually do?", "action": "What did you do next?", "situation": "What was the situation at the start?",
+    "your own part": "Which part of that was your own work?", "your motivation": "What motivates you to do this work?",
+    "your value": "What would you add to our team?", "contribution": "What would you contribute here?", "lesson": "What did you learn from it?",
+    "solution": "How did you solve it in the end?", "solve": "How did you solve it?", "the hard part": "What was the hardest part?",
+    "how it was resolved": "How was it resolved in the end?", "how you solved it / result": "How did you solve it, and what came out of it?",
+    "how you used it": "How did you use it yourself?", "what you did to fix it": "What did you do to fix it?",
+    "why it matters": "Why does that matter?", "what it does": "What does it actually do?", "how to prove": "How would you prove it?",
+    "how they link": "How do those link together?", "own the mistake": "What was your part in the mistake?", "proof": "What shows that you can do it?",
+    "role fit": "Why are you a good fit for this role?", "fit": "Why are you a good fit here?", "a question for them": "What would you like to ask us?",
+    "company facts": "What do you know about our company?", "linked to the company": "How does that connect to our company?",
+    "growth in this field": "How do you want to grow in this field?", "timeframe / experiment": "How long would you run it, and how would you test it?",
+    "understand why missing": "Why do you think the values are missing?", "the problem": "What was the problem you were solving?",
+    "the data": "What data did you use?", "the data / method": "What data did you use, and how?", "the model": "Which model did you choose, and why?",
+    "the method": "Which method did you use?", "the tech": "Which tools did you build it with?", "the deadline": "How did you handle the deadline?",
+    "worst case": "What happens in the worst case?", "use-case example": "When would you use it? Give me an example.", "no labels": "What do you do when there are no labels?",
+    "realistic": "How would you keep it realistic?", "user goal achieved": "How do you know the user reached their goal?", "options": "What options did you consider?",
+    "merge / conflicts": "What do you do when there's a merge conflict?", "test dead": "How do you make sure the line is dead?",
+    "define problem": "How would you define the problem first?", "handle objection": "How would you handle an objection?",
+    "keep relationship": "How would you keep the relationship good?", "plan visits / pipeline": "How would you plan your visits and your pipeline?",
+    "prioritise / roadmap": "How would you decide what goes first on the roadmap?", "redirect + caching": "How would the redirect work, and what would you cache?",
+    "tie to business goal": "How would you connect it to a business goal?", "narrow down": "How would you narrow it down?",
+    "more / better data": "Would more data help here? Why?", "runs after render": "When does it run?", "shares host kernel": "What does it share with the host?",
+    "not proof": "Does that prove it? Why, or why not?", "main stays stable": "How do you keep the main branch stable?", "lower current": "What happens to the current?",
+    "delegate / ask help": "Who would you ask for help?", "conversion / CAC": "How would you look at conversion and cost per customer?",
+    "own memory": "How is memory handled there?", "technical / speed": "What about page speed and the technical side?",
+}
+RESULTS = {"result", "the result", "a concrete result", "the impact", "the metric / result", "metric", "metrics", "the insight"}
+EXAMPLES = {"example", "examples", "a real example", "supervised example", "unsupervised example"}
+DOING = set("""ask assets break build check close communicate compare create define delegate drop empathise find fix flag handle impute investigate
+isolate keep list listen manage map measure merge narrow pause pick plan prioritise rebuild redirect reproduce segment serve show solve start steps test tie track
+understand update work""".split()) - {"assets", "steps"}
+CLAUSE = re.compile(r"^(.{2,40}?) (?:filters|has|increase|runs|stays|share[s]?|achieved)\b")
+CLOSER = "Can you go a little deeper into that part?"
+
+
+def probe(label):
+    """The follow-up question for one point of the answer. It never says the answer itself."""
+    if label in PROBES:
+        return PROBES[label]
+    if label in RESULTS:
+        return "What was the result, in numbers if you can?"
+    if label in EXAMPLES or label.startswith("examples"):
+        return "Can you give me a real example?"
+    if " = " in label:
+        return f"What does {said(label.split(' = ')[0])} mean, in your own words?"
+    if m := CLAUSE.match(label):
+        return f"What can you tell me about {said(m.group(1))}?"
+    words = re.split(r"[ /+]+", label)
+    if words[0].lower() in DOING:
+        return CLOSER if len(words) < 2 else f"How would you {said(label)}?"
+    if len(words) > 5:
+        return CLOSER
+    return f"What about {said(label)}?"
+
+
+def praise(label):
+    simple = label not in PROBES and label not in RESULTS and label not in EXAMPLES and probe(label).startswith("What about")
+    return f"You explained {said(label)} well." if simple else "You covered that part well."
+
+
 def _about(q, label):
-    line = f"Can you tell me about {said(label)}?"
-    return (line, "Can you tell me about that skill itself?") if q.get("kind") == "job" and label.endswith(" itself") else line
+    if q.get("kind") == "job" and label.endswith(" itself"):
+        return f"Can you tell me about {said(label)}?", "Can you tell me about that skill itself?"
+    return probe(label)
 
 
 def ask(q):
@@ -232,7 +297,7 @@ def reaction(ev, rnd, text="", kind=None):
     if s >= 75:
         out = []
         if ev["covered"] and rnd.random() < 0.5 and not ev["covered"][0].endswith(" itself"):
-            out.append(f"You explained {said(rnd.choice(ev['covered'][:3]))} well.")
+            out.append(praise(rnd.choice(ev['covered'][:3])))
         elif EXAMPLE.search(text):
             out.append(rnd.choice(GREAT_EXAMPLE))
         else:
@@ -320,7 +385,7 @@ def all_lines():
     out += [GREAT_NUMBER, UNSURE, SHORT, LAST_LEAD, "Think about these points.", "Can you tell me about that skill itself?",
             END, NO_ANSWERS, FILLER_LINE, SCREEN]
     for lb in sorted(labels):
-        out += [f"Can you tell me about {said(lb)}?", f"You explained {said(lb)} well."]
+        out += [probe(lb), praise(lb)]
     out += [_score_line(n) for n in range(101)] + [t for _, t in LEVELS] + [_signal_line(hire_signal(n)) for n in (90, 70, 55, 10)]
     for k, n in DIM_NAMES.items():
         out += [_best_line(n), _work_line(n), DIM_TIPS[k]]

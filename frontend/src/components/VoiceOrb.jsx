@@ -39,6 +39,7 @@ export default function VoiceOrb({ mode = "idle", level, size = 240 }) {
       halo.addColorStop(0, col(1, 0.5 + v * 0.3)); halo.addColorStop(0.45, col(0, 0.16 + v * 0.16)); halo.addColorStop(1, col(0, 0));
       c.fillStyle = halo; c.fillRect(0, 0, S, S);
       c.globalCompositeOperation = "lighter";
+      c.globalCompositeOperation = "source-over";
       for (let k = 0; k < 4; k++) { // four liquid skins, each a little out of step
         const amp = R * (0.05 + v * 0.24) * (1 - k * 0.12), rad = R * (1 + v * 0.13 - k * 0.07);
         c.beginPath();
@@ -50,13 +51,14 @@ export default function VoiceOrb({ mode = "idle", level, size = 240 }) {
         }
         c.closePath();
         const g = c.createLinearGradient(M - R * Math.cos(t * 0.4 + k), M - R, M + R * Math.cos(t * 0.4 + k), M + R);
-        g.addColorStop(0, col(k % 3, 0.5)); g.addColorStop(0.55, col((k + 1) % 3, 0.34)); g.addColorStop(1, col((k + 2) % 3, 0.5));
+        g.addColorStop(0, col(k % 3, k ? 0.42 : 0.95)); g.addColorStop(0.55, col((k + 1) % 3, k ? 0.2 : 0.8)); g.addColorStop(1, col((k + 2) % 3, k ? 0.42 : 0.95));
         c.fillStyle = g; c.fill();
         c.strokeStyle = col(k % 3, 0.5); c.lineWidth = 1; c.stroke();
       }
       const core = c.createRadialGradient(M - R * 0.3, M - R * 0.35, 0, M, M, R);
-      core.addColorStop(0, `rgba(255,255,255,${0.75 + v * 0.2})`); core.addColorStop(0.3, "rgba(255,255,255,.14)"); core.addColorStop(1, "rgba(255,255,255,0)");
+      core.addColorStop(0, `rgba(255,255,255,${0.6 + v * 0.3})`); core.addColorStop(0.22, "rgba(255,255,255,.16)"); core.addColorStop(0.7, "rgba(20,8,50,.12)"); core.addColorStop(1, "rgba(20,8,50,.42)");
       c.fillStyle = core; c.beginPath(); c.arc(M, M, R, 0, 6.2832); c.fill();
+      c.globalCompositeOperation = "lighter";
       for (const p of sparks) {
         const a = p.a + t * p.s * (m === "thinking" ? 2 : 1), r = R * (p.r + 0.18 + v * 0.35 * p.z + Math.sin(t * 2 + p.a * 5) * 0.03);
         c.fillStyle = col(p.z > 0.5 ? 0 : 1, 0.35 + p.z * 0.55);

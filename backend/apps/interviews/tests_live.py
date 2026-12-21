@@ -147,3 +147,13 @@ class VoiceApiTests(TestCase):
             r = self.c.post("/api/voice/", {"token": voice.segment("Hello there")["token"]}, format="json")
         self.assertEqual((r.status_code, r["Content-Type"], r.content), (200, "audio/wav", b"RIFFtest"))
         self.assertEqual(post.call_args.kwargs["json"]["input"][0]["content"][0]["text"], "Hello there")
+
+
+class ProbeTests(TestCase):
+    def test_follow_ups_sound_like_a_person(self):
+        self.assertEqual(live.probe("skills"), "Which skills did you use the most there?")
+        self.assertEqual(live.probe("check the data first"), "How would you check the data first?")
+        self.assertEqual(live.probe("bias = underfitting"), "What does bias mean, in your own words?")  # doesn't give the answer away
+        self.assertEqual(live.probe("WHERE filters rows"), "What can you tell me about WHERE?")
+        self.assertEqual(live.probe("cross-validation"), "What about cross-validation?")
+        self.assertEqual(live.praise("skills"), "You covered that part well.")

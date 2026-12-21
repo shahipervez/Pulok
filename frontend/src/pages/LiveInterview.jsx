@@ -26,6 +26,7 @@ const SR = typeof window !== "undefined" ? window.SpeechRecognition || window.we
 export function pauseFor(text) {
   const t = text.trim().toLowerCase();
   const n = t.split(/\s+/).filter(Boolean).length;
+  if (n <= 8 && /^(can|could|would|will|sorry|please|repeat|pardon|give|wait|skip|one|i dont|i don't|what)\b.*\b(repeat|again|hint|skip|understand|mean|minute|moment|second)\b/.test(t)) return 1100; // asking her something
   if (/(^|\s)(and|but|so|because|like|then|with|the|a|an|to|of|for|or|um+|uh+|which|that|is|was|my|i)$/.test(t)) return 4600;
   if (n <= 6) return /\b(repeat|again|hint|skip|understand|mean|know|minute|moment|second|pardon|hello)\b/.test(t) ? 1500 : 3400;
   return n < 20 ? 2900 : 2100;
@@ -257,7 +258,7 @@ export default function LiveInterview() {
   // ------------------------------------------------------------ lobby
   if (!st) {
     return (
-      <div className="li-page">
+      <div className="lv-page">
         <div className="li-stars" aria-hidden="true" />
         <section className="li-lobby">
           <VoiceOrb mode="idle" size={210} />
@@ -292,7 +293,7 @@ export default function LiveInterview() {
   // ------------------------------------------------------------ room + report
   const words = (heard + " " + interim).trim();
   return (
-    <div className={`li-page ${mode}`}>
+    <div className={`lv-page ${mode}`}>
       <div className="li-stars" aria-hidden="true" />
       <header className="li-top">
         <span className="li-chip">● {L ? "লাইভ" : "LIVE"}</span>
