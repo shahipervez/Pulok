@@ -58,6 +58,10 @@ class SendTests(Base):
         self.assertEqual(self.c.get("/api/jobs/applications/").json()["email"], "")
         self.assertEqual(self.c.post("/api/auth/me/email/", {"email": "nope"}, format="json").status_code, 400)
         self.assertEqual(self.c.post("/api/auth/me/email/", {"email": "Mim2@example.com"}, format="json").json()["email"], "mim2@example.com")
+        self.assertEqual(len(mail.outbox), 2)  # the application sent before there was an address to write to
+        self.assertEqual(mail.outbox[1].to, ["mim2@example.com"])
+        self.assertIn("Head Chef – Lebanese at Al Amar", mail.outbox[1].body)
+        self.assertNotIn("/a/", mail.outbox[1].body)
         self.assertEqual(self.c.post("/api/auth/me/email/", {"email": "other@example.com"}, format="json").status_code, 400)
 
     def test_failed_one_can_be_sent_again_once(self):

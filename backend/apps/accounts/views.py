@@ -178,6 +178,8 @@ class AddEmailView(APIView):
             return Response({"detail": "Another account already uses this email."}, status=400)
         u.email = email
         u.save(update_fields=["email"])
+        from apps.jobs.track import catch_up
+        catch_up(u)  # what was sent while there was no address to write to
         return Response(UserSerializer(u).data)
 
 

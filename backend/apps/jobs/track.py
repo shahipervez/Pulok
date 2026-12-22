@@ -110,6 +110,20 @@ def tell(user, subject, first, more=()):
         return False
 
 
+def catch_up(user):
+    """One email listing the applications already sent, for someone who has just added their address."""
+    from .models import JobApplication
+    apps = list(JobApplication.objects.filter(user=user, sent_at__isnull=False).exclude(status__in=("failed", "withdrawn"))
+                .select_related("job__company").order_by("-sent_at")[:10])
+    if not apps:
+        return False
+    n = len(apps)
+    return tell(user, f"Your {'latest applications' if n > 1 else 'application'} on Sonarhorin",
+                "Your email address is now on your Sonarhorin account. " + ("These applications were" if n > 1 else "This application was") + " already sent:",
+                [f"{a.job.title} at {a.job.company.name}, {timezone.localtime(a.sent_at):%d %B %Y}" for a in apps]
+                + ["From now on we email you when an application is sent and when a recruiter first views it."])
+
+
 def confirm(app):
     """'Your application was sent', right after it was."""
     job, co = app.job, app.job.company.name
