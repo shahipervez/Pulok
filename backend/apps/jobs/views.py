@@ -1,4 +1,5 @@
 import base64
+import hashlib
 
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
@@ -60,6 +61,22 @@ class JobListView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        """The same list for everyone is kept for JOB_LIST_CACHE seconds; the visitor's own statuses are added after."""
+        from django.conf import settings
+        from django.core.cache import cache
+        secs = getattr(settings, "JOB_LIST_CACHE", 0)
+        key = "job-list:" + hashlib.sha1(f"{request.get_host()}|{timezone.localdate()}|{sorted(request.query_params.lists())}".encode()).hexdigest()
+        out = cache.get(key) if secs else None
+        if out is None:
+            out = self.build(request)
+            if secs:
+                cache.set(key, out, secs)
+        mine = _my_apps(request.user)
+        if mine:
+            out = {**out, "jobs": [{**j, "my_status": mine.get(j["id"])} for j in out["jobs"]]}
+        return Response(out)
+
+    def build(self, request):
         p = request.query_params
         qs = open_jobs(p.get("exp", ""))
         if (q := p.get("q", "").strip()):
@@ -106,20 +123,23 @@ class JobListView(APIView):
             jobs = sorted(qs.filter(id__in=ids), key=lambda j: order[j.id])
         else:
             total = qs.count()
-            jobs = list(qs[lo:lo + size])
+            # sort ids only: sorting thousands of rows together with their long descriptions is several times slower
+            ids = list(qs.values_list("id", flat=True)[lo:lo + size])
+            order = {pk: i for i, pk in enumerate(ids)}
+            jobs = sorted(Job.objects.filter(id__in=ids).select_related("company"), key=lambda j: order[j.id])
         if (ch := p.get("channel")):
             jobs = [j for j in jobs if j.effective_channel() == ch]
         counts = {c: 0 for c in ("partner", "ats", "email", "portal")}
         for j in jobs:
             counts[j.effective_channel()] += 1
-        data = JobSerializer(jobs, many=True, context={"my_apps": _my_apps(request.user), "request": request}).data
+        data = [dict(j) for j in JobSerializer(jobs, many=True, context={"request": request}).data]
         out = {"count": len(jobs), "total": total, "page": page, "has_more": lo + size < total,
                "by_channel": counts, "jobs": data}
         if (slug := p.get("company")) and (co := Company.objects.filter(slug=slug).first()):
             # the company itself, also when it has no open job here (its careers page / LinkedIn link still shows)
             from .serializers import CompanyMini
             out["company"] = CompanyMini(co, context={"request": request}).data
-        return Response(out)
+        return out
 
 
 class JobDetailView(APIView):

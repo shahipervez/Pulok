@@ -63,6 +63,11 @@ if DATABASES["default"]["ENGINE"].endswith("sqlite3"):  # noqa: F405
                         "PRAGMA temp_store=MEMORY; PRAGMA cache_size=-16000;",
     }
 
+# Shared hosting has little processor time: many visitors at once get the same prepared job list, and visit logs are
+# written in small batches, so nobody waits for the database while a job import is saving.
+JOB_LIST_CACHE = 60
+REQUEST_LOG_BATCH = 25
+
 # Other things on the same domain (webmail, cpanel, other subdomains) may not have HTTPS: don't force it on them.
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
 SECURE_HSTS_PRELOAD = False

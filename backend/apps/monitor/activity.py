@@ -10,10 +10,12 @@ import re
 import threading
 import time
 import traceback
+from collections import deque
 
 from django.core.signals import got_request_exception
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 _local = threading.local()
 
@@ -185,6 +187,41 @@ def _crashed(sender, request=None, **kw):
 
 ID_RX = re.compile(r"/(?:\d+|[0-9a-f]{8}-[0-9a-f-]{27,}|[A-Za-z0-9_-]{12,})(?=/|$)")
 _count = {"n": 0}
+_pending = deque(maxlen=2000)  # visits not written yet
+_flushed = {"at": 0.0}
+
+
+def flush(force=False):
+    """Write waiting visits: at once by default; with REQUEST_LOG_BATCH, when that many wait or 20 seconds passed."""
+    from django.conf import settings
+    from django.db import connection
+
+    from .models import RequestLog
+    batch = getattr(settings, "REQUEST_LOG_BATCH", 1)
+    now = time.monotonic()
+    if not _pending or not (force or len(_pending) >= batch or now - _flushed["at"] > 20):
+        return
+    _flushed["at"] = now
+    rows = []
+    while _pending:
+        try:
+            rows.append(_pending.popleft())
+        except IndexError:  # another thread took the last one
+            break
+    hurry = batch > 1 and connection.vendor == "sqlite"  # a job import may hold the database: don't make the visitor wait
+    try:
+        if hurry:
+            with connection.cursor() as c:
+                c.execute("PRAGMA busy_timeout=150")
+        RequestLog.objects.bulk_create(rows)
+    except Exception:  # noqa: BLE001 — busy: try again with the next batch
+        if batch > 1:
+            _pending.extendleft(reversed(rows))
+    finally:
+        if hurry:
+            wait = int(settings.DATABASES["default"].get("OPTIONS", {}).get("timeout", 5) * 1000)
+            with connection.cursor() as c:
+                c.execute(f"PRAGMA busy_timeout={wait}")
 
 
 class MonitorMiddleware:
@@ -205,8 +242,11 @@ class MonitorMiddleware:
             ms = int((time.perf_counter() - t0) * 1000)
             try:
                 from .models import RequestLog
-                RequestLog.objects.create(method=request.method[:8], path=path[:300], route=ID_RX.sub("/:id", path)[:200],
-                                          status=response.status_code, ms=ms, user=_actor(request))
+                who = _actor(request)
+                _pending.append(RequestLog(created=timezone.now(), method=request.method[:8], path=path[:300],
+                                           route=ID_RX.sub("/:id", path)[:200], status=response.status_code, ms=ms,
+                                           user_id=who.pk if who else None))
+                flush()
                 _count["n"] += 1
                 if _count["n"] % 500 == 0:
                     prune()
@@ -218,8 +258,6 @@ class MonitorMiddleware:
 def prune(days=14, keep=60000):
     """Keep the logs small: two weeks and at most `keep` rows each."""
     from datetime import timedelta
-
-    from django.utils import timezone
 
     from .models import PageView, RequestLog
     cut = timezone.now() - timedelta(days=days)
