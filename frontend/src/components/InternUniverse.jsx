@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import InternStory from "./InternStory";
 import "../styles/intern-universe.css";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../lib/frames";
 
 /**
  * INTERNSHIP UNIVERSE — the Internships page hero.
@@ -45,12 +46,30 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
     let shots = [], next = 1.5;
 
     const resize = () => {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = pixelRatio();
       W = el.clientWidth; H = el.clientHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
+      paintStill();
     };
-    resize();
-    const ro = new ResizeObserver(resize); ro.observe(el);
+    // nebula clouds and orbit rings never move: painted once, then copied each frame (blurs and big gradients are slow)
+    const still2d = document.createElement("canvas");
+    const paintStill = () => {
+      still2d.width = canvas.width; still2d.height = canvas.height;
+      const s = still2d.getContext("2d"), g = geo();
+      s.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const [x, y, r, col] of [[0.18, 0.2, 0.42, "rgba(168, 85, 247, .22)"], [0.62, 0.55, 0.5, "rgba(79, 70, 229, .18)"],
+        [0.85, 0.15, 0.3, "rgba(236, 72, 153, .10)"], [0.35, 0.85, 0.4, "rgba(59, 130, 246, .12)"]]) {
+        const gr = s.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * Math.max(W, H));
+        gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+        s.fillStyle = gr; s.fillRect(0, 0, W, H);
+      }
+      for (const [grow, alpha] of [[1.28, 0.16], [1, 0.42], [0.62, 0.2]]) {
+        s.save(); s.translate(g.cx, g.cy); s.rotate(g.tilt);
+        s.beginPath(); s.ellipse(0, 0, g.rx * grow, g.ry * grow, 0, 0, TAU);
+        s.strokeStyle = `rgba(167, 139, 250, ${alpha})`; s.lineWidth = 1.2; s.shadowColor = "rgba(167,139,250,.9)"; s.shadowBlur = 10;
+        s.stroke(); s.restore();
+      }
+    };
     const io = new IntersectionObserver((e) => (visible = e[0].isIntersecting)); io.observe(el);
 
     const geo = () => {
@@ -61,6 +80,9 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
         rx: stage.w * (narrow ? 0.36 : 0.38), ry: H * (narrow ? 0.12 : 0.19), tilt: -0.12,
       };
     };
+    resize();
+    const ro = new ResizeObserver(resize); ro.observe(el);
+    addEventListener("resize", resize);
     const onOrbit = (g, a, grow = 1) => {
       const x = Math.cos(a) * g.rx * grow, y = Math.sin(a) * g.ry * grow;
       const c = Math.cos(g.tilt), s = Math.sin(g.tilt);
@@ -68,7 +90,7 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
     };
 
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!visible || document.hidden) return;
       const t = still ? 0 : now / 1000;
@@ -77,13 +99,7 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      // nebula clouds
-      for (const [x, y, r, col] of [[0.18, 0.2, 0.42, "rgba(168, 85, 247, .22)"], [0.62, 0.55, 0.5, "rgba(79, 70, 229, .18)"],
-        [0.85, 0.15, 0.3, "rgba(236, 72, 153, .10)"], [0.35, 0.85, 0.4, "rgba(59, 130, 246, .12)"]]) {
-        const gr = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * Math.max(W, H));
-        gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-      }
+      if (still2d.width && still2d.height) ctx.drawImage(still2d, 0, 0, W, H);
       // stars
       for (const s of STARS) {
         ctx.globalAlpha = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.tw));
@@ -120,13 +136,6 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
       }
       ctx.globalCompositeOperation = "source-over";
 
-      // orbit rings (tilted ellipses) with a glow
-      for (const [grow, alpha] of [[1.28, 0.16], [1, 0.42], [0.62, 0.2]]) {
-        ctx.save(); ctx.translate(g.cx, g.cy); ctx.rotate(g.tilt);
-        ctx.beginPath(); ctx.ellipse(0, 0, g.rx * grow, g.ry * grow, 0, 0, TAU);
-        ctx.strokeStyle = `rgba(167, 139, 250, ${alpha})`; ctx.lineWidth = 1.2; ctx.shadowColor = "rgba(167,139,250,.9)"; ctx.shadowBlur = 10;
-        ctx.stroke(); ctx.restore();
-      }
       // a little light travelling round the orbit
       const [px, py] = onOrbit(g, t * 0.2);
       const pg = ctx.createRadialGradient(px, py, 0, px, py, 9);
@@ -152,8 +161,8 @@ export default function InternUniverse({ cats, counts = {}, sel, L, n2, onPick, 
         node.style.filter = `brightness(${(0.72 + depth * 0.38).toFixed(2)})`;
       });
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
+    raf = nextFrame(frame);
+    return () => { stopFrame(raf); removeEventListener("resize", resize); ro.disconnect(); io.disconnect(); };
   }, [orbiters.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enter = (id) => { hotRef.current = id; setHot(id); };

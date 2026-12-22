@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef } from "react";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../lib/frames";
 
 /**
  * Visual effect for the moment the girl in /wallpaper.mp4 pulls the curtain aside and peeks in.
@@ -14,6 +15,7 @@ const DUR = 2.1; // seconds
 const GateFX = forwardRef(function GateFX({ videoRef }, ref) {
   const cv = useRef(null);
   const st = useRef({ t0: -1, shards: [] });
+  const start = useRef(null);
 
   const box = () => {
     const v = videoRef.current, c = cv.current;
@@ -41,6 +43,7 @@ const GateFX = forwardRef(function GateFX({ videoRef }, ref) {
         });
       }
       st.current = { t0: performance.now(), shards };
+      start.current?.();
       const v = videoRef.current;
       if (v) { v.classList.remove("fx-hit"); void v.offsetWidth; v.classList.add("fx-hit"); }
     },
@@ -48,14 +51,15 @@ const GateFX = forwardRef(function GateFX({ videoRef }, ref) {
 
   useEffect(() => {
     const c = cv.current; const ctx = c.getContext("2d");
-    let raf;
-    const resize = () => { const d = Math.min(2, window.devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; };
+    let raf = 0;
+    const resize = () => { const d = pixelRatio(); c.width = innerWidth * d; c.height = innerHeight * d; };
     resize(); addEventListener("resize", resize);
     const loop = (now) => {
-      raf = requestAnimationFrame(loop);
+      raf = 0;
       const S = st.current;
       ctx.clearRect(0, 0, c.width, c.height);
-      if (S.t0 < 0) return;
+      if (S.t0 < 0) return; // nothing to show: the clock stops until the next fire()
+      raf = nextFrame(loop);
       const t = (now - S.t0) / 1000;
       if (t > DUR) { S.t0 = -1; return; }
       const b = box();
@@ -143,8 +147,8 @@ const GateFX = forwardRef(function GateFX({ videoRef }, ref) {
       }
       ctx.restore();
     };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); removeEventListener("resize", resize); };
+    start.current = () => { if (!raf) raf = nextFrame(loop); };
+    return () => { start.current = null; stopFrame(raf); removeEventListener("resize", resize); };
   }, []);
 
   return <canvas ref={cv} className="gate-fx-canvas" aria-hidden="true" />;

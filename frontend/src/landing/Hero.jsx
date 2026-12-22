@@ -185,13 +185,13 @@ export default function Hero({ ready = true }) {
 
   return (
     <header className={`hero hero-${track} hero-integrated-categories ${track !== "startup" ? (story.playing ? "jx-play" : story.played ? "jx-after" : "") : ""}`}>
-      {/* Visual Effect as the Living Background */}
-      {track === "job" && <JobStarSky key="job" onCount={onStars} introT0={story.t0} />}
-      {track === "internship" && <PlaneSky key="internship" />}
-      {track === "startup" && <LanternSky key="startup" />}
+      {/* Visual Effect as the Living Background: not while the full-screen gate covers it */}
+      {ready && track === "job" && <JobStarSky key="job" onCount={onStars} introT0={story.t0} />}
+      {ready && track === "internship" && <PlaneSky key="internship" />}
+      {ready && track === "startup" && <LanternSky key="startup" />}
 
       {/* ================= 1 + 2. JOB / INTERNSHIP: VIDEO STORY CATEGORIES ================= */}
-      {(track === "job" || track === "internship") && (
+      {ready && (track === "job" || track === "internship") && (
         <div className="hero-category-overlay sr-host">
           <StoryRail
             kind={track}

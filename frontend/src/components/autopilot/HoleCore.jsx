@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../../lib/frames";
 
 /**
  * HOLE CORE — the black hole you're standing in, drawn live: a hot accretion disk turning around the event
@@ -18,7 +19,7 @@ export default function HoleCore({ size = 280, progress = 0, pulse = 0, paused =
   useEffect(() => {
     const canvas = cv.current, ctx = canvas.getContext("2d");
     const still = paused || matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = pixelRatio();
     canvas.width = size * dpr; canvas.height = size * dpr;
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -33,7 +34,7 @@ export default function HoleCore({ size = 280, progress = 0, pulse = 0, paused =
     const put = (x, y) => [cx + x * tc - y * ts, cy + x * ts + y * tc];
 
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       if (!vis || document.hidden) return;
       const t = still ? 0 : now / 1000;
       kick.current *= 0.97; glow += (kick.current - glow) * 0.08;
@@ -102,8 +103,8 @@ export default function HoleCore({ size = 280, progress = 0, pulse = 0, paused =
       ctx.globalCompositeOperation = "lighter"; disk(true);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+    raf = nextFrame(frame);
+    return () => { stopFrame(raf); io.disconnect(); };
   }, [size, paused]);
 
   return <canvas ref={cv} className="ap-core" style={{ width: size, height: size }} aria-hidden="true" />;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api";
 import { useLang } from "../../i18n";
 import { STORY_SETS } from "../../components/StoryRail";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../../lib/frames";
 
 /**
  * JOB STAR SKY — night-sky background of the "Find a Job" hero.
@@ -72,7 +73,7 @@ export default function JobStarSky({ onCount, introT0 = null }) {
     let shoot = null, nextShoot = performance.now() + 2500;
 
     const resize = () => {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = pixelRatio();
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
     };
@@ -80,7 +81,7 @@ export default function JobStarSky({ onCount, introT0 = null }) {
     const io = new IntersectionObserver((e) => (visible = e[0].isIntersecting)); io.observe(canvas);
 
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       if (!visible) return;
       const t = still ? 0 : now / 1000;
       const it = introRef.current != null && !still ? (now - introRef.current) / 1000 : 99;
@@ -124,8 +125,8 @@ export default function JobStarSky({ onCount, introT0 = null }) {
         });
       }
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", resize); };
+    raf = nextFrame(frame);
+    return () => { stopFrame(raf); io.disconnect(); removeEventListener("resize", resize); };
   }, [cats]);
 
   return (

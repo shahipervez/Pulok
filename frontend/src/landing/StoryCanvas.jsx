@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { STORY_LEN, drawAnime } from "./anime/story";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../lib/frames";
 
 /**
  * The gate's long story — "Episode 01: প্রথম সুযোগ", a ~24 s anime short drawn live on canvas
@@ -16,9 +17,16 @@ export default function StoryCanvas({ active, className = "" }) {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
     const W = 1280, H = 720;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    // as many pixels as the screen shows, not more: on a phone the story is 350 px wide, not 1280
+    let dpr = 1;
+    const resize = () => {
+      const sharp = Math.min(window.devicePixelRatio || 1, Math.max(1.75, pixelRatio())); // it has small text to read
+      dpr = Math.min(pixelRatio(), (Math.max(320, canvas.clientWidth || W) * sharp) / W);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    };
+    resize();
+    window.addEventListener("resize", resize);
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     let raf = 0, start = 0, running = true;
@@ -32,10 +40,10 @@ export default function StoryCanvas({ active, className = "" }) {
         const t = still ? STORY_LEN : (now - start) / 1000;
         drawAnime(ctx, t, W, H);
       }
-      raf = requestAnimationFrame(render);
+      raf = nextFrame(render);
     };
-    raf = requestAnimationFrame(render);
-    return () => { running = false; cancelAnimationFrame(raf); };
+    raf = nextFrame(render);
+    return () => { running = false; stopFrame(raf); window.removeEventListener("resize", resize); };
   }, [active]);
 
   return (

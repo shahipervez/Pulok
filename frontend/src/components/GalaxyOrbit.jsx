@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { hexA, toBn } from "../landing/hero/JobStarSky";
 import { SHAPES, makeGalaxy } from "./galaxyShapes";
 import "../styles/galaxy-orbit.css";
+import { raf as nextFrame, caf as stopFrame, pixelRatio, dotStep } from "../lib/frames";
 
 /**
  * GALAXY ORBIT — every job category is its own small galaxy (barred spiral, ring, gear, 5-arm…) circling
@@ -62,14 +63,16 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
     }));
     const STARS = Array.from({ length: 280 }, () => ({ x: rnd(), y: rnd(), s: rnd() * 1.4 + 0.3, tw: rnd() * TAU }));
     let shooting = null, nextShot = 2.5;
+    let sprites = null, backdrop = null; // soft glows are slow to draw: painted once per size, then copied each frame
 
     const resize = () => {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = pixelRatio();
       W = el.clientWidth; H = el.clientHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
+      sprites = null; backdrop = null;
     };
-    resize();
     const ro = new ResizeObserver(resize); ro.observe(el);
+    addEventListener("resize", resize);
     const io = new IntersectionObserver((e) => (visible = e[0].isIntersecting)); io.observe(el);
 
     const geo = () => {
@@ -87,9 +90,75 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
       return [g.cx + x * c - y * s, g.cy + x * s + y * c];
     };
 
+    const layer = (size, draw) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = Math.max(2, Math.ceil(size * dpr));
+      const x = c.getContext("2d");
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.translate(c.width / dpr / 2, c.height / dpr / 2);
+      x.globalCompositeOperation = "lighter";
+      draw(x);
+      return c;
+    };
+    // the black hole's glows, centred on (0, 0). Canvas shadows are measured in real pixels, like before.
+    const paintGlows = (g) => {
+      if (sprites) return sprites;
+      const Rh = g.G * 0.15, flat = 0.22, tilt = -0.08;
+      const band = (front) => (x) => {
+        // a smooth glowing band under the particles, so the disk reads as hot gas, not loose dots
+        const BANDS = [[1.6, "255, 248, 231", 0.55], [2.0, "255, 224, 138", 0.42], [2.6, "255, 179, 71", 0.3], [3.3, "255, 122, 26", 0.2], [4.1, "194, 65, 12", 0.12]];
+        for (const [r, rgb, a0] of BANDS) {
+          x.beginPath();
+          x.ellipse(0, 0, r * Rh, r * Rh * flat, tilt, front ? 0 : Math.PI, front ? Math.PI : TAU);
+          x.strokeStyle = `rgba(${rgb}, ${a0})`; x.lineWidth = Rh * 0.42; x.shadowColor = `rgba(${rgb}, .9)`; x.shadowBlur = Rh * 0.5;
+          x.stroke();
+        }
+      };
+      sprites = {
+        Rh,
+        back: layer(Rh * 11, band(false)),
+        front: layer(Rh * 11, band(true)),
+        lens: layer(Rh * 5, (x) => {
+          for (const [from, to, a0] of [[Math.PI, TAU, 0.85], [0, Math.PI, 0.32]]) {
+            for (const [r, w, rgb] of [[1.16, 0.14, "255, 246, 220"], [1.3, 0.22, "255, 200, 112"], [1.5, 0.3, "255, 140, 46"]]) {
+              x.beginPath(); x.arc(0, 0, r * Rh, from, to);
+              x.strokeStyle = `rgba(${rgb}, ${a0 * (r < 1.2 ? 1 : 0.7)})`; x.lineWidth = Rh * w;
+              x.shadowColor = `rgba(${rgb}, .9)`; x.shadowBlur = Rh * 0.45; x.stroke();
+            }
+          }
+        }),
+        ring: layer(Rh * 2.2 + 60, (x) => {
+          x.strokeStyle = "rgba(255, 236, 190, .9)"; x.lineWidth = 1.4; x.shadowColor = "#FFB347"; x.shadowBlur = 14;
+          x.beginPath(); x.arc(0, 0, Rh * 1.02, 0, TAU); x.stroke();
+        }),
+      };
+      return sprites;
+    };
+    const paintLogo = (Rh) => layer(Rh * 4, (x) => {
+      const lh = Rh * 1.32, lw = lh * (LOGO.naturalWidth / LOGO.naturalHeight);
+      x.shadowColor = "rgba(255, 179, 71, .9)"; x.shadowBlur = Rh * 0.5;
+      x.drawImage(LOGO, -lw / 2, -lh * 0.56, lw, lh);
+    });
+    const paintBackdrop = (g) => {
+      if (backdrop) return backdrop;
+      backdrop = document.createElement("canvas"); backdrop.width = canvas.width; backdrop.height = canvas.height;
+      const x = backdrop.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const neb = x.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.G * 1.5);
+      neb.addColorStop(0, "rgba(124, 58, 237, .22)"); neb.addColorStop(0.45, "rgba(30, 64, 175, .08)"); neb.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = neb; x.fillRect(0, 0, W, H);
+      for (const [grow, alpha, width] of [[1.16, 0.14, 1], [1, 0.36, 1.2], [0.62, 0.1, 1]]) {
+        x.save(); x.translate(g.cx, g.cy); x.rotate(g.tilt);
+        x.beginPath(); x.ellipse(0, 0, g.rx * grow, g.ry * grow, 0, 0, TAU);
+        x.strokeStyle = `rgba(129, 140, 248, ${alpha})`; x.lineWidth = width;
+        x.shadowColor = "rgba(129, 140, 248, .8)"; x.shadowBlur = 8; x.stroke(); x.restore();
+      }
+      return backdrop;
+    };
+    resize();
+
     // the black hole: far half of the disk, its lensed arcs, the shadow + photon ring, then the near half in front
     const drawBlackHole = (g, t) => {
       const Rh = g.G * 0.15 * (1 + coreHeat * 0.12) * warpScale(), flat = 0.22, tilt = -0.08, tc = Math.cos(tilt), ts = Math.sin(tilt);
+      const step = dotStep();
       const orbit = (r) => t * 0.9 * Math.pow(r, -1.5); // inner matter orbits faster (Kepler)
       const put = (lx, ly) => [g.cx + lx * tc - ly * ts, g.cy + lx * ts + ly * tc];
 
@@ -99,20 +168,12 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
       ctx.fillStyle = glow; ctx.fillRect(g.cx - Rh * 6, g.cy - Rh * 6, Rh * 12, Rh * 12);
 
       ctx.globalCompositeOperation = "lighter";
-      // a smooth glowing band under the particles, so the disk reads as hot gas, not loose dots
-      const band = (front) => {
-        const BANDS = [[1.6, "255, 248, 231", 0.55], [2.0, "255, 224, 138", 0.42], [2.6, "255, 179, 71", 0.3], [3.3, "255, 122, 26", 0.2], [4.1, "194, 65, 12", 0.12]];
-        for (const [r, rgb, a0] of BANDS) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.ellipse(g.cx, g.cy, r * Rh, r * Rh * flat, tilt, front ? 0 : Math.PI, front ? Math.PI : TAU);
-          ctx.strokeStyle = `rgba(${rgb}, ${a0})`; ctx.lineWidth = Rh * 0.42; ctx.shadowColor = `rgba(${rgb}, .9)`; ctx.shadowBlur = Rh * 0.5;
-          ctx.stroke(); ctx.restore();
-        }
-      };
-      band(false);
+      const glowS = paintGlows(g), k = Rh / glowS.Rh;
+      const glowOf = (c) => { const w = (c.width / dpr) * k; ctx.drawImage(c, g.cx - w / 2, g.cy - w / 2, w, w); };
+      glowOf(glowS.back);
       const disk = (front) => {
-        for (const p of DISK) {
+        for (let i = 0; i < DISK.length; i += step) {
+          const p = DISK[i];
           const th = p.th + orbit(p.r);
           const sn = Math.sin(th);
           if ((sn > 0) !== front) continue;
@@ -126,15 +187,10 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
       disk(false); // far half (behind the hole)
 
       // lensing: light from the far side bends over the top (bright) and under the bottom (faint)
-      for (const [from, to, a0] of [[Math.PI, TAU, 0.85], [0, Math.PI, 0.32]]) {
-        for (const [r, w, rgb] of [[1.16, 0.14, "255, 246, 220"], [1.3, 0.22, "255, 200, 112"], [1.5, 0.3, "255, 140, 46"]]) {
-          ctx.save();
-          ctx.beginPath(); ctx.arc(g.cx, g.cy, r * Rh, from, to);
-          ctx.strokeStyle = `rgba(${rgb}, ${a0 * (r < 1.2 ? 1 : 0.7)})`; ctx.lineWidth = Rh * w;
-          ctx.shadowColor = `rgba(${rgb}, .9)`; ctx.shadowBlur = Rh * 0.45; ctx.stroke(); ctx.restore();
-        }
-      }
-      for (const p of LENS) {
+      ctx.globalAlpha = 0.85;
+      glowOf(glowS.lens);
+      for (let i = 0; i < LENS.length; i += step) {
+        const p = LENS[i];
         const th = p.th + orbit(p.r + 1);
         const sn = Math.sin(th);
         const [x, y] = put(Math.cos(th) * p.r * Rh, sn * p.r * Rh * 0.96);
@@ -148,23 +204,18 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
       const sh = ctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, Rh * 1.06);
       sh.addColorStop(0, "#000"); sh.addColorStop(0.9, "#000"); sh.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(g.cx, g.cy, Rh * 1.06, 0, TAU); ctx.fill();
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 236, 190, .9)"; ctx.lineWidth = 1.4; ctx.shadowColor = "#FFB347"; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.arc(g.cx, g.cy, Rh * 1.02, 0, TAU); ctx.stroke();
-      ctx.restore();
+      glowOf(glowS.ring);
 
       // the logo sits inside the shadow, breathing softly; the near half of the disk passes in front of it
       if (LOGO.complete && LOGO.naturalWidth) {
-        const lh = Rh * 1.32, lw = lh * (LOGO.naturalWidth / LOGO.naturalHeight);
-        ctx.save();
+        glowS.logo ||= paintLogo(glowS.Rh);
         ctx.globalAlpha = 0.82 + 0.14 * Math.sin(t * 1.6);
-        ctx.shadowColor = "rgba(255, 179, 71, .9)"; ctx.shadowBlur = Rh * 0.5;
-        ctx.drawImage(LOGO, g.cx - lw / 2, g.cy - lh * 0.56, lw, lh);
-        ctx.restore();
+        glowOf(glowS.logo);
+        ctx.globalAlpha = 1;
       }
 
       ctx.globalCompositeOperation = "lighter";
-      band(true);
+      glowOf(glowS.front);
       disk(true); // near half, crossing in front of the shadow
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     };
@@ -178,7 +229,8 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
       ctx.fillStyle = halo; ctx.fillRect(x - R * 1.3, y - R * 1.3, R * 2.6, R * 2.6);
       const cr = Math.cos(sh.rot), sr = Math.sin(sh.rot);
       const z = Math.max(1, Math.min(2, R / 34));
-      for (const p of P) {
+      for (let i = 0, step = dotStep(); i < P.length; i += step) {
+        const p = P[i];
         const th = p.th + G.spin * (p.kind === "bar" ? 1 : 1 + (1 - Math.min(1, p.r)) * 0.35);
         const lx = Math.cos(th) * p.r * R, ly = Math.sin(th) * p.r * R * sh.tilt;
         ctx.globalAlpha = p.b * (0.75 + 0.25 * Math.sin(t * 2.2 + p.tw)) * alpha * (0.85 + h * 0.3);
@@ -198,7 +250,7 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
     const warpScale = () => 1 + Math.pow(warpP, 3) * 45;
 
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!visible || document.hidden) return;
       const t = still ? 0 : now / 1000;
@@ -219,9 +271,7 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
         ctx.fillStyle = "#DDE3FF"; ctx.fillRect(st.x * W, st.y * H, st.s, st.s);
       }
       ctx.globalAlpha = 1;
-      const neb = ctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.G * 1.5);
-      neb.addColorStop(0, "rgba(124, 58, 237, .22)"); neb.addColorStop(0.45, "rgba(30, 64, 175, .08)"); neb.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+      if (canvas.width && canvas.height) ctx.drawImage(paintBackdrop(g), 0, 0, W, H);
 
       // shooting star now and then
       if (!still) {
@@ -241,14 +291,7 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
         }
       }
 
-      // orbit lines + comets
-      const ellipse = (grow, alpha, width) => {
-        ctx.save(); ctx.translate(g.cx, g.cy); ctx.rotate(g.tilt);
-        ctx.beginPath(); ctx.ellipse(0, 0, g.rx * grow, g.ry * grow, 0, 0, TAU);
-        ctx.strokeStyle = `rgba(129, 140, 248, ${alpha})`; ctx.lineWidth = width;
-        ctx.shadowColor = "rgba(129, 140, 248, .8)"; ctx.shadowBlur = 8; ctx.stroke(); ctx.restore();
-      };
-      ellipse(1.16, 0.14, 1); ellipse(1, 0.36, 1.2); ellipse(0.62, 0.1, 1);
+      // comets on the orbit lines
       for (const [grow, off] of [[1, 0], [1.16, 2.2]]) {
         const [x, y] = onOrbit(g, comet + off, grow);
         const cg = ctx.createRadialGradient(x, y, 0, x, y, 10);
@@ -303,8 +346,8 @@ export default function GalaxyOrbit({ items, counts = {}, L, onPick }) {
         node.style.zIndex = String(depth < 0.5 ? 5 : 20 + Math.round(depth * 10));
       });
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
+    raf = nextFrame(frame);
+    return () => { stopFrame(raf); removeEventListener("resize", resize); ro.disconnect(); io.disconnect(); };
   }, [ring.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enter = (id) => { hotRef.current = id; setHot(id); };

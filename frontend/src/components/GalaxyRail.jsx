@@ -5,6 +5,7 @@ import { api } from "../api";
 import { clamp01, hexA, toBn } from "../landing/hero/JobStarSky";
 import GalaxyOrbit from "./GalaxyOrbit";
 import { SHAPES } from "./galaxyShapes";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../lib/frames";
 
 /**
  * GALAXY RAIL — the job categories as five small, living galaxies (replaces the big story boxes).
@@ -46,7 +47,7 @@ function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "", bg = false }) {
     }
     let W = 0, H = 0, dpr = 1, raf, visible = true, spin = 0, last = performance.now();
     const resize = () => {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = pixelRatio();
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
     };
@@ -56,7 +57,7 @@ function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "", bg = false }) {
     const cr = Math.cos(sh.rot), sr = Math.sin(sh.rot);
 
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!visible) return;
       const t = now / 1000;
@@ -97,8 +98,8 @@ function GalaxyOrb({ s, i, L, count, introT0, onGo, mode = "", bg = false }) {
       ctx.fillStyle = nuc; ctx.beginPath(); ctx.arc(cx, cy, R * 0.2, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); removeEventListener("resize", resize); };
+    raf = nextFrame(frame);
+    return () => { stopFrame(raf); io.disconnect(); ro.disconnect(); removeEventListener("resize", resize); };
   }, [s, i]);
 
   // ease the hover value so the spin-up feels physical

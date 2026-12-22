@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../lib/frames";
 
 /**
  * Mitu's presence: a glowing liquid orb drawn on a canvas. It swells and ripples with the real loudness of whoever is
@@ -18,7 +19,7 @@ export default function VoiceOrb({ mode = "idle", level, size = 240 }) {
   useEffect(() => {
     const cv = ref.current, c = cv?.getContext?.("2d");
     if (!c) return undefined;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), S = size * 1.5;
+    const dpr = pixelRatio(), S = size * 1.5;
     cv.width = S * dpr; cv.height = S * dpr;
     c.scale(dpr, dpr);
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -65,10 +66,10 @@ export default function VoiceOrb({ mode = "idle", level, size = 240 }) {
         c.beginPath(); c.arc(M + Math.cos(a) * r, M + Math.sin(a) * r * 0.96, 0.7 + p.z * 1.6, 0, 6.2832); c.fill();
       }
       c.globalCompositeOperation = "source-over";
-      if (!still) raf = requestAnimationFrame(draw);
+      if (!still) raf = nextFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    raf = nextFrame(draw);
+    return () => stopFrame(raf);
   }, [size]);
   return <canvas ref={ref} className={`vorb ${mode}`} style={{ width: size * 1.5, height: size * 1.5, margin: -size * 0.25 }} aria-hidden="true" />;
 }

@@ -22,6 +22,9 @@ const CHOICES = [
   },
 ];
 
+// the original file is 4K: far more than any screen here shows, and phones struggle to play it
+const WALLPAPER = window.innerWidth > 900 ? "/wallpaper-1080.mp4" : "/wallpaper-540.mp4";
+
 const ICONS = {
   job: (
     <svg viewBox="0 0 48 48"><rect x="6" y="15" width="36" height="25" rx="5" /><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M6 25h36M22 25v4h4v-4" /></svg>
@@ -144,7 +147,7 @@ export default function EntryGate({ onDone }) {
         {/* Right side: Anime girl wallpaper video pulling curtain */}
         <video
           ref={vidRef}
-          src="/wallpaper.mp4"
+          src={WALLPAPER}
           loop
           muted
           playsInline

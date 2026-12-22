@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fmt } from "../../utils";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../../lib/frames";
 
 const BOUNCE = ["No vacancy", "Apply next year", "Unpaid?", "Only CSE", "Seen ✓✓", "Need 1 yr exp", "Waitlist"];
 
@@ -103,7 +104,7 @@ export default function PlaneSky() {
     }
 
     function build() {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = pixelRatio();
       const r = root.getBoundingClientRect();
       W = r.width;
       H = r.height;
@@ -720,7 +721,7 @@ export default function PlaneSky() {
 
     // Main animation frame loop
     function frame(now) {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       if (!visible) {
         last = now;
         return;
@@ -920,10 +921,10 @@ export default function PlaneSky() {
     addEventListener("resize", onResize);
     const io = new IntersectionObserver((e) => (visible = e[0].isIntersecting));
     io.observe(root);
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
 
     return () => {
-      cancelAnimationFrame(raf);
+      stopFrame(raf);
       io.disconnect();
       removeEventListener("resize", onResize);
       clearTimeout(rt);

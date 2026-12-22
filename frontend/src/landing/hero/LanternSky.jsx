@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fmt } from "../../utils";
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../../lib/frames";
 
 const IDEAS = ["কৃষকের অনলাইন বাজার", "বাংলা AI টিউটর", "গ্রামে ফুড ডেলিভারি", "হোম শেফ অ্যাপ", "ছাত্রদের মেস ফাইন্ডার", "রিকশা রাইড অ্যাপ",
   "মোবাইল ক্লিনিক", "হ্যান্ডমেড শপ", "পার্ট-টাইম জব অ্যাপ", "বাংলা পডকাস্ট", "সোলার ভাড়া", "লোকাল ট্যুর গাইড", "ঔষধ ডেলিভারি", "টিউশন ম্যাচিং"];
@@ -24,7 +25,7 @@ export default function LanternSky() {
     let W, H, dpr, bg, stars = [], lanterns = [], sparks = [], raf, last = 0, acc = 0, t = 0, visible = true, floating = 1204, funded = 27, lit = 3, box;
 
     function build() {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = pixelRatio();
       const r = root.getBoundingClientRect(); W = r.width; H = r.height;
       cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -93,7 +94,7 @@ export default function LanternSky() {
     cv.addEventListener("pointerdown", onDown);
 
     function frame(now) {
-      raf = requestAnimationFrame(frame);
+      raf = nextFrame(frame);
       if (!visible) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; t += dt;
       acc += dt; const every = (W < 600 ? 1.1 : 0.62) * (reduce ? 3 : 1);
@@ -135,8 +136,8 @@ export default function LanternSky() {
     let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(build, 200); };
     addEventListener("resize", onResize);
     const io = new IntersectionObserver((e) => (visible = e[0].isIntersecting)); io.observe(root);
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", onResize); clearTimeout(rt); cv.removeEventListener("pointerdown", onDown); };
+    raf = nextFrame(frame);
+    return () => { stopFrame(raf); io.disconnect(); removeEventListener("resize", onResize); clearTimeout(rt); cv.removeEventListener("pointerdown", onDown); };
   }, []);
 
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 5000); return () => clearTimeout(id); }, [toast]);

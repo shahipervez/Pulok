@@ -11,6 +11,7 @@
      oops     wrong password: sweat drop, wobbly smile
      success  wink + throws a bouquet at the screen → petal burst
    ===================================================================== */
+import { raf as nextFrame, caf as stopFrame, pixelRatio } from "../../lib/frames";
 
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -326,7 +327,7 @@ export function createWelcome(canvas, { L = 0, onOpenCard, reduced = false, fxCa
   let fly = null, burst = [], flash = 0, onThrown = null;
 
   const resize = () => {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = pixelRatio();
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     if (fxCanvas) { fxCanvas.width = innerWidth * dpr; fxCanvas.height = innerHeight * dpr; }
@@ -347,7 +348,7 @@ export function createWelcome(canvas, { L = 0, onOpenCard, reduced = false, fxCa
   const setSay = (k, t) => { say = k; sayAt = t; };
 
   const frame = (now) => {
-    raf = requestAnimationFrame(frame);
+    raf = nextFrame(frame);
     const t = (now - t0) / 1000, mt = t - modeAt;
     // --- choreography
     let pose = "down", expr = "smile", tilt = 0;
@@ -451,7 +452,7 @@ export function createWelcome(canvas, { L = 0, onOpenCard, reduced = false, fxCa
     }
     if (flash > 0) { fx.fillStyle = `rgba(255,248,230,${flash * 0.85})`; fx.fillRect(0, 0, FW, FH); flash = Math.max(0, flash - 0.06); }
   };
-  raf = requestAnimationFrame(frame);
+  raf = nextFrame(frame);
 
   return {
     setMode(m) {
@@ -464,6 +465,6 @@ export function createWelcome(canvas, { L = 0, onOpenCard, reduced = false, fxCa
     },
     skipIntro() { if (mode === "intro") { this.setMode("idle"); setSay("welcome", (performance.now() - t0) / 1000); } },
     celebrate(cb) { onThrown = cb; mode = "success"; modeAt = (performance.now() - t0) / 1000; say = null; if (reduced) setTimeout(cb, 300); },
-    destroy() { cancelAnimationFrame(raf); removeEventListener("resize", resize); removeEventListener("pointermove", onMove); },
+    destroy() { stopFrame(raf); removeEventListener("resize", resize); removeEventListener("pointermove", onMove); },
   };
 }
