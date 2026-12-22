@@ -18,6 +18,9 @@
   /* room for the bar: the page's end, the helper bubble, messages */
   body.has-tabs{padding-bottom:calc(var(--tab-h) + 20px + env(safe-area-inset-bottom))}
   body.has-tabs .sg-bot-container{bottom:calc(var(--tab-h) + 20px + env(safe-area-inset-bottom));right:12px}
+  /* small and above the tab bar: it used to cover Home, Jobs and Interview */
+  body.has-tabs .floating-back-gate{bottom:calc(var(--tab-h) + 16px + env(safe-area-inset-bottom));left:12px;padding:6px 10px;gap:6px}
+  body.has-tabs .floating-back-gate .fbg-lbl{display:none}
   body.has-tabs .toast{bottom:calc(var(--tab-h) + 24px + env(safe-area-inset-bottom))}
   body.has-tabs .li-dock,body.has-tabs .li-lpop{bottom:calc(var(--tab-h) + 14px + env(safe-area-inset-bottom))}
   /* typing: the keyboard needs the space */
